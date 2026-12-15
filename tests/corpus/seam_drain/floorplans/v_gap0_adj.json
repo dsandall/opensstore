@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "comment": "Zero-gap ADJACENT seam (docs/149 finding: the v_gap4/3/2 variants were physically identical — grid x75..78 has no CLB/INT columns, so region-rectangle gaps below 5 never moved the silicon seam; INT col X30 separated the gens in all of them). Here the regions abut at the adjacent CLB pair 70|71 (INT X27|X28): genA x62..70 {62,65,67,70} = 4 cols * 25 rows = 100 (W <= 96), genB x71..91 {71,74,79,81,84,90,91} = 7 cols * 25 = 175 (W+32 <= 175). The seam is genuinely zero-width; replayed gen routing on both sides shares the boundary INT columns with the W crossing nets.",
+  "_expect": "?",
+  "gen_regions": {
+    "genA": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 70,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 70,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "right"
+      }
+    },
+    "genB": {
+      "nextpnr_grid": {
+        "x0": 71,
+        "x1": 91,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 71,
+          "x1": 91,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

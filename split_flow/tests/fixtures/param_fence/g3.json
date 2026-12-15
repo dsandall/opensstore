@@ -1,0 +1,149 @@
+{
+ "modules": {
+  "g": {
+   "attributes": {
+    "shortshift_gen": "00000000000000000000000000000001",
+    "src": "t.sv:2.8",
+    "top": "00000000000000000000000000000001"
+   },
+   "cells": {
+    "$auto$opt_expr.cc:702:replace_const_cells$1": {
+     "attributes": {},
+     "connections": {
+      "A": [
+       2,
+       3
+      ],
+      "Y": [
+       11,
+       12
+      ]
+     },
+     "hide_name": 1,
+     "parameters": {
+      "A_SIGNED": "00000000000000000000000000000000",
+      "A_WIDTH": "00000000000000000000000000000010",
+      "Y_WIDTH": "00000000000000000000000000000010"
+     },
+     "port_directions": {
+      "A": "input",
+      "Y": "output"
+     },
+     "type": "$not"
+    },
+    "$driver$y": {
+     "attributes": {
+      "src": "t.sv:3.3"
+     },
+     "connections": {
+      "CLK": [
+       6
+      ],
+      "D": [
+       11,
+       12,
+       4,
+       5
+      ],
+      "Q": [
+       7,
+       8,
+       9,
+       10
+      ]
+     },
+     "hide_name": 1,
+     "parameters": {
+      "CLK_POLARITY": "00000000000000000000000000000001",
+      "WIDTH": "00000000000000000000000000000100"
+     },
+     "port_directions": {
+      "CLK": "input",
+      "D": "input",
+      "Q": "output"
+     },
+     "type": "$dff"
+    }
+   },
+   "netnames": {
+    "$1y": {
+     "attributes": {},
+     "bits": [
+      11,
+      12,
+      4,
+      5
+     ],
+     "hide_name": 1
+    },
+    "$auto$rtlil.cc:3251:Not$2": {
+     "attributes": {},
+     "bits": [
+      11,
+      12
+     ],
+     "hide_name": 1
+    },
+    "a": {
+     "attributes": {
+      "hdlname": "a"
+     },
+     "bits": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "hide_name": 0
+    },
+    "clk": {
+     "attributes": {
+      "hdlname": "clk"
+     },
+     "bits": [
+      6
+     ],
+     "hide_name": 0
+    },
+    "y": {
+     "attributes": {
+      "hdlname": "y"
+     },
+     "bits": [
+      7,
+      8,
+      9,
+      10
+     ],
+     "hide_name": 0
+    }
+   },
+   "ports": {
+    "a": {
+     "bits": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "direction": "input"
+    },
+    "clk": {
+     "bits": [
+      6
+     ],
+     "direction": "input"
+    },
+    "y": {
+     "bits": [
+      7,
+      8,
+      9,
+      10
+     ],
+     "direction": "output"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,9 @@
+f55803cce517db3db0309537bf694d4a2dea9bcaea7ffd4b1c41e2acfc8c2570  0001-FEAT-placer_heap-no-sa-refine-skips-the-SA-refinemen.patch
+654cedf88fa4149aa37bb5ed6fc871cb8ea9c3d2469cf3d6fe7e7b395ac10879  0002-FEAT-xilinx-pr-cells-takes-every-fabric-cell-keep-ti.patch
+0f172bf7afa8cc0a4017a6ac81d504371d49d1ad11618552e355d3f50e9e0ebf  0003-FEAT-xilinx-replay-files-may-name-a-cell-or-net-by-c.patch
+c35b2ec44cc285d4896fc1121764c9ca2a8ae9e2897b2b021377de2c5482a4ce  0004-FEAT-xilinx-o-prerouted-reads-the-SITEWIRE-form-ROUT.patch
+1f6212b25dc01e99a8a070719ec0b4b8b2fe72f7bcdec392842b9bcef3c4bd35  0005-FIX-python-range-and-map-iterators-get-__iter__-Pyth.patch
+c386687b4648a4152ccf85b8af8d9712f1b29a23787de7a2600447cabe264cf0  0006-FIX-xilinx-pr-cells-leaves-IO-clocking-and-constants.patch
+287823941260badf08b413977ab9bde3b1f51d7cffee82025acd31c366cb3791  0007-FEAT-xilinx-o-preplaced-drop-illegal-places-illegal-.patch
+389753eddfac0be434b8d0c8c70f9dcce83c46b77d62a785e0eee88172176735  0008-FEAT-xilinx-o-prerouted-strength-strong-reference-ro.patch
+14e1340e6a30e8ae6cdede32b4afdad1b91fd4126282e7f0495cc0c92f74947c  0009-FEAT-xilinx-reference-routes-skip-nets-on-cells-the-.patch

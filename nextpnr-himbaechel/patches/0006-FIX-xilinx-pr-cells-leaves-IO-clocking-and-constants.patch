@@ -1,0 +1,98 @@
+From b37c3353c0c319f3dfdbd9b731247a00d27ba389 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 17:26:55 -0800
+Subject: [PATCH 6/9] FIX: xilinx: pr-cells=* leaves IO, clocking and constants
+ free
+
+A partition built alone (pr-cells=*) still has its pads, clock buffer and
+constant sources, which are neither window nor static: a clock column can
+run through the window (gen_pipeline's stage1 put its BUFGCTRL there and
+the bel rule refused it), and its clock leaves the window for the spine.
+Those cells may sit on any bel, and a net with a pin on one may use pips
+on either side.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/pr_window.cc    | 27 +++++++++++++++++++++----
+ himbaechel/uarch/xilinx/xilinx.h        |  1 +
+ himbaechel/uarch/xilinx/xilinx_place.cc |  2 +-
+ 3 files changed, 25 insertions(+), 5 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/pr_window.cc b/himbaechel/uarch/xilinx/pr_window.cc
+index 61a802b3..a60c6e2e 100644
+--- a/himbaechel/uarch/xilinx/pr_window.cc
++++ b/himbaechel/uarch/xilinx/pr_window.cc
+@@ -97,7 +97,8 @@ bool XilinxImpl::pr_window_cell(const CellInfo *ci) const
+     if (prw_cells.count(ci->name))
+         return true;
+     // -o pr-cells=*: every fabric cell (logic, block RAM, DSP) is a window cell, so a build of the window's
+-    // contents alone needs no common name prefix; IO, clocking and the constant sources stay static
++    // contents alone needs no common name prefix; IO, clocking and the constant sources are free (see
++    // pr_window_free_cell)
+     const bool every_fabric_cell = (prw_prefix == "*");
+     if (every_fabric_cell) {
+         const std::string t = ci->type.str(ctx);
+@@ -119,14 +120,32 @@ bool XilinxImpl::pr_window_cell(const CellInfo *ci) const
+ // A net not in it (none today, but cheap to tolerate) is computed in place.
+ static int pr_window_classify(const XilinxImpl *impl, const NetInfo *net)
+ {
+-    int inside = 0, outside = 0;
++    int inside = 0, outside = 0, free = 0;
++    auto count = [&](const CellInfo *ci) {
++        if (impl->pr_window_free_cell(ci))
++            free++;
++        else
++            (impl->pr_window_cell(ci) ? inside : outside)++;
++    };
+     if (net->driver.cell != nullptr)
+-        (impl->pr_window_cell(net->driver.cell) ? inside : outside)++;
++        count(net->driver.cell);
+     for (auto &usr : net->users)
+-        (impl->pr_window_cell(usr.cell) ? inside : outside)++;
++        count(usr.cell);
++    // a net with a pin on a free cell (pr-cells=*: IO, clocking, constants) may go anywhere
++    const bool net_touches_a_free_cell = free != 0;
++    if (net_touches_a_free_cell)
++        return 1;
+     return inside == 0 ? 0 : (outside == 0 ? 2 : 1);
+ }
+ 
++// With -o pr-cells=* the build holds one partition alone: its IO, clock buffers and constant
++// sources belong to neither side.  They sit on their own bels wherever those are (a clock
++// column may run through the window), and their nets cross freely.
++bool XilinxImpl::pr_window_free_cell(const CellInfo *ci) const
++{
++    return ci != nullptr && prw_prefix == "*" && !pr_window_cell(ci);
++}
++
+ int XilinxImpl::pr_window_net_class(const NetInfo *net) const
+ {
+     const int idx = net->name.index;
+diff --git a/himbaechel/uarch/xilinx/xilinx.h b/himbaechel/uarch/xilinx/xilinx.h
+index a9b8e4c5..469a535e 100644
+--- a/himbaechel/uarch/xilinx/xilinx.h
++++ b/himbaechel/uarch/xilinx/xilinx.h
+@@ -292,6 +292,7 @@ struct XilinxImpl : HimbaechelAPI
+     IdString bel_tile_type(BelId bel) const;
+     bool is_logic_tile(BelId bel) const;
+     bool region_is_inside_the_window(const Region *r) const;
++    bool pr_window_free_cell(const CellInfo *ci) const;
+     NetInfo *replay_net(const std::string &name) const;
+     CellInfo *replay_cell(const std::string &name) const;
+     WireId replay_wire(const std::string &name);
+diff --git a/himbaechel/uarch/xilinx/xilinx_place.cc b/himbaechel/uarch/xilinx/xilinx_place.cc
+index b2eb50bb..326458db 100644
+--- a/himbaechel/uarch/xilinx/xilinx_place.cc
++++ b/himbaechel/uarch/xilinx/xilinx_place.cc
+@@ -748,7 +748,7 @@ bool XilinxImpl::isBelLocationValid(BelId bel, bool explain_invalid) const
+         // a window cell outside the window, or any other cell inside it
+         const CellInfo *ci = ctx->getBoundBelCell(bel);
+         const bool bel_is_in_the_window = prw_tile[bel.tile] != 0;
+-        if (ci != nullptr && bel_is_in_the_window != pr_window_cell(ci))
++        if (ci != nullptr && !pr_window_free_cell(ci) && bel_is_in_the_window != pr_window_cell(ci))
+             return false;
+     }
+     const bool tile_is_closed_to_new_cells = !frozen_tiles.empty() && frozen_tiles.count(bel.tile) != 0;
+-- 
+2.56.1
+

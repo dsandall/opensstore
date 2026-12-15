@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "gen_regions": {
+    "stage0": {
+      "nextpnr_grid": {
+        "x0": 70,
+        "x1": 84,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 70,
+          "x1": 84,
+          "y0": 143,
+          "y1": 143
+        },
+        "edge": "right"
+      }
+    },
+    "stage2": {
+      "nextpnr_grid": {
+        "x0": 90,
+        "x1": 100,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 97,
+          "x1": 100,
+          "y0": 143,
+          "y1": 147
+        },
+        "edge": "right"
+      }
+    },
+    "stage1": {
+      "nextpnr_grid": {
+        "x0": 101,
+        "x1": 104,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 101,
+          "x1": 104,
+          "y0": 143,
+          "y1": 147
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "FLOORPLAN-VARIATION STUDY (docs/62): deliberately TOO-SMALL region (clb X18-23 x Y0-10 = 66 CLB tiles, ~132 SLICE) for a ~650-SLICE AES core. The 'very small region' failure flavor: gen placement overflows -> no bitstream -> does not HIL-pass.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": { "x0": 50, "x1": 65, "y1": 155 },
+      "vivado_clb": { "x0": 18, "x1": 23, "y0": 0, "y1": 10 },
+      "vivado_int": { "x0": 18, "x1": 23, "y0": 0, "y1": 10 },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 3,
+        "nextpnr_grid": { "x0": 50, "x1": 65, "y0": 147, "y1": 150 },
+        "vivado_clb": { "x0": 18, "x1": 23, "y0": 7, "y1": 10 }
+      }
+    }
+  }
+}

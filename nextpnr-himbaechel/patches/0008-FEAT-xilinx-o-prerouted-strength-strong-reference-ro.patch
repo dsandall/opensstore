@@ -1,0 +1,71 @@
+From 1a256a8673ce1d4df3da5e04a5fd58a396bab45a Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 17:31:12 -0800
+Subject: [PATCH 8/9] FEAT: xilinx: -o prerouted-strength=strong, reference
+ routes that yield
+
+Locked reference routes (the default) cannot give way: on gen_pipeline a
+glue net could not reach a capture flip-flop's bypass pin whose
+interconnect the gen's replayed routes held. Bound at STRENGTH_STRONG,
+below what router2 reserves, they count as routed and are ripped like any
+congested net when another net needs a wire (the legacy fork's yielding
+reuse, 004 step 3, without its reuse penalty).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/xilinx.cc | 18 ++++++++++++++++--
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index b5950605..0fc23c2b 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -156,6 +156,8 @@ po::options_description XilinxImpl::getUArchOptions()
+                            "x0,y0,x1,y1 (tile grid, inclusive): a reconfigurable window. The cells named by -o pr-cells "
+                            "are placed inside it and nothing else is; a pip inside it may only be used by a net with a "
+                            "pin inside, so the static design never routes through it (pr_window.cc)");
++    specific.add_options()("prerouted-strength", po::value<std::string>(),
++                           "locked (default): -o prerouted routes stay; strong: they yield to congestion");
+     specific.add_options()("preplaced-drop-illegal", po::value<std::string>(),
+                            "1: a -o preplaced cell whose tile is illegal here is placed freely (see -o preplaced-why)");
+     specific.add_options()("pr-cells", po::value<std::string>(), "name prefix of the cells inside the -o pr-window, or * for every logic, block RAM and DSP cell");
+@@ -1679,6 +1681,18 @@ void XilinxImpl::apply_prerouted()
+     std::ifstream in(path);
+     if (!in)
+         log_error("cannot read prerouted file '%s'\n", path.c_str());
++    // -o prerouted-strength=strong: the reference routes yield.  They are bound below the strength the
++    // router reserves (STRENGTH_PLACER), so router2 counts them routed but rips a net that another net needs
++    // a wire of, as it does any congested net (opensstore's routing reuse: a partition's routes kept where
++    // the larger design leaves them room).  The default, locked, keeps every reference route as it is.
++    PlaceStrength replay_strength = STRENGTH_LOCKED;
++    if (args.options.count("prerouted-strength")) {
++        const std::string st = args.options.at("prerouted-strength").as<std::string>();
++        if (st == "strong")
++            replay_strength = STRENGTH_STRONG;
++        else if (st != "locked")
++            log_error("-o prerouted-strength wants locked or strong, not '%s'\n", st.c_str());
++    }
+     int bound_nets = 0, missing = 0, collided = 0, pruned = 0;
+     std::string line;
+     while (std::getline(in, line)) {
+@@ -1745,7 +1759,7 @@ void XilinxImpl::apply_prerouted()
+                 }
+                 const bool wire_is_still_free = (bound_net == nullptr);
+                 if (wire_is_still_free) {
+-                    ctx->bindWire(w, ni, STRENGTH_LOCKED);
++                    ctx->bindWire(w, ni, replay_strength);
+                     wires_bound.push_back(w);
+                 }
+             } else {
+@@ -1761,7 +1775,7 @@ void XilinxImpl::apply_prerouted()
+                     reference_route_collided = true;
+                     break;
+                 }
+-                ctx->bindPip(p, ni, STRENGTH_LOCKED);
++                ctx->bindPip(p, ni, replay_strength);
+                 pips_bound.push_back(p);
+             }
+         }
+-- 
+2.56.1
+

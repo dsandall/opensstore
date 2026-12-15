@@ -1,0 +1,76 @@
+From e9573ed031999194050198452f79d251b3c6fe4f Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 16:48:49 -0800
+Subject: [PATCH 1/9] FEAT: placer_heap: --no-sa-refine skips the SA refinement
+ after HeAP
+
+The legacy fork's 333be761 on himbaechel: placerHeap/saRefine (default
+on). opensstore's gen and bind builds place with HeAP alone.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ common/kernel/command.cc    | 4 ++++
+ common/place/placer_heap.cc | 5 +++++
+ common/place/placer_heap.h  | 1 +
+ 3 files changed, 10 insertions(+)
+
+diff --git a/common/kernel/command.cc b/common/kernel/command.cc
+index e872b64a..1fa6147e 100644
+--- a/common/kernel/command.cc
++++ b/common/kernel/command.cc
+@@ -362,6 +362,7 @@ po::options_description CommandHandler::getGeneralOptions()
+     general.add_options()("freq", po::value<double>(), "set target frequency for design in MHz");
+     general.add_options()("timing-allow-fail", "allow timing to fail in design");
+     general.add_options()("no-tmdriv", "disable timing-driven placement");
++    general.add_options()("no-sa-refine", "skip simulated annealing refinement after HeAP placement");
+     general.add_options()("sdc", po::value<std::string>(), "Generic timing constraints SDC file to load");
+     general.add_options()("sdf", po::value<std::string>(), "SDF delay back-annotation file to write");
+     general.add_options()("sdf-cvc", "enable tweaks for SDF file compatibility with the CVC simulator");
+@@ -544,6 +545,9 @@ void CommandHandler::setupContext(Context *ctx)
+     if (vm.count("no-tmdriv"))
+         ctx->settings[ctx->id("timing_driven")] = false;
+ 
++    if (vm.count("no-sa-refine"))
++        ctx->settings[ctx->id("placerHeap/saRefine")] = false;
++
+     if (vm.count("placer-heap-seed"))
+         ctx->settings[ctx->id("placerHeap/seedFile")] = vm["placer-heap-seed"].as<std::string>();
+     if (vm.count("placer-heap-legalise-only"))
+diff --git a/common/place/placer_heap.cc b/common/place/placer_heap.cc
+index bd3d4cf3..9d8592cf 100644
+--- a/common/place/placer_heap.cc
++++ b/common/place/placer_heap.cc
+@@ -471,6 +471,10 @@ class HeAPPlacer
+         ctx->check();
+         lock.unlock();
+ 
++        if (!cfg.saRefine) {
++            log_info("Skipping SA refinement (placerHeap/saRefine = false).\n");
++            return true;
++        }
+ #if !defined(NPNR_DISABLE_THREADS)
+         if (cfg.parallelRefine) {
+             if (!parallel_refine(ctx, ParallelRefineCfg(ctx))) {
+@@ -2754,6 +2758,7 @@ PlacerHeapCfg::PlacerHeapCfg(Context *ctx)
+     legaliseEffort = ctx->setting<int>("placerHeap/legaliseEffort", 8);
+     congestionWeight = ctx->setting<float>("placerHeap/congestionWeight", 0.5f);
+     parallelRefine = ctx->setting<bool>("placerHeap/parallelRefine", false);
++    saRefine = ctx->setting<bool>("placerHeap/saRefine", true);
+     netShareWeight = ctx->setting<float>("placerHeap/netShareWeight", 0);
+     disableCtrlSet = ctx->setting<bool>("placerHeap/noCtrlSet", false);
+ 
+diff --git a/common/place/placer_heap.h b/common/place/placer_heap.h
+index 8e526390..0274d89e 100644
+--- a/common/place/placer_heap.h
++++ b/common/place/placer_heap.h
+@@ -59,6 +59,7 @@ struct PlacerHeapCfg
+     bool legaliseOnly = false;
+     float netShareWeight;
+     bool parallelRefine;
++    bool saRefine;
+     bool chainRipup;
+     int cell_placement_timeout;
+ 
+-- 
+2.56.1
+

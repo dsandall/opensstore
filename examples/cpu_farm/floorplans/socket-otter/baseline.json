@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "_note": "FLOORPLAN STUDY (expanded set): whole-device region (loose, the default)",
+  "gen_regions": {
+    "core": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 0,
+        "x1": 41,
+        "y0": 0,
+        "y1": 48
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 104,
+          "y0": 107,
+          "y1": 108
+        },
+        "vivado_clb": {
+          "x0": 0,
+          "x1": 41,
+          "y0": 47,
+          "y1": 48
+        }
+      }
+    }
+  },
+  "_expect": "pass"
+}

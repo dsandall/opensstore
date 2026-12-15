@@ -1,0 +1,9 @@
+# Root toolchain manifest for the opensstore source/dev install: `shortshift install
+# opensstore --source` clones the repo and runs `[source] build` (the repo's own build
+# script) to build the dev toolchain in place. Image installs need no manifest.
+name = "opensstore"
+version = "0.0.0-dev"
+
+
+[source]
+build = "scripts/dev-install.sh"

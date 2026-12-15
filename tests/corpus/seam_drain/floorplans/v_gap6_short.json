@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "comment": "The primary drain lever: facing regions in the contiguous x62..104 CLB band, 6-unit gap (x75..80 — holds BRAM col x75 + CLB col x79, both rest-usable), short y131..155 band below the y130 corner break. Respects the docs/142 >=5-unit reuse gap rule so a drain here is width-driven, not the known shared-node-collision class. Corner capacity (probe_columns, 25 usable rows): genA = 6 CLB cols {62,65,67,70,71,74} * 25 = 150 (W <= 144); genB = 8 CLB cols {81,84,90,91,97,100,101,104} * 25 = 200 (W+32 <= 200). Boundary zone = the whole region on both sides.",
+  "_expect": "pass",
+  "gen_regions": {
+    "genA": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 74,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 74,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "right"
+      }
+    },
+    "genB": {
+      "nextpnr_grid": {
+        "x0": 81,
+        "x1": 104,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 81,
+          "x1": 104,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

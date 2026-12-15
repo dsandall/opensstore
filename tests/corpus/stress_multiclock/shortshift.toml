@@ -1,0 +1,14 @@
+# shortshift project config — generated from split_flow.json for vault breadth
+# (2026-07-21).
+[toolchain]
+name = "opensstore"
+
+[design]
+top = "stress_multiclock_top"
+sources = [
+  "stress_multiclock_top.sv",
+  "clock_source.sv",
+  "cdc_sink.sv",
+]
+xdc = "../basys3.gen_hub.xdc"
+plan = "split_flow.json"

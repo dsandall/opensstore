@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "top": "axi_stream_test",
+  "design_sources": [
+    "axi_stream_test.v",
+    "axi_stream_gen.v",
+    "axi_stream_check.v"
+  ],
+  "rest_sources": [
+    "axi_stream_test.v",
+    "axi_stream_check.v"
+  ],
+  "xdc": "basys3.xdc",
+  "floorplan_json": "baseline.json",
+  "part": "xc7a50tcpg236-1",
+  "clock_ports": ["clk", "clock"],
+  "reset_ports": ["rst", "reset"],
+  "build": {
+    "gen_build_dir_template": "build/openshort-{partition_id}",
+    "rest_build_dir": "build/openshort-rest",
+    "merged_build_dir": "build/openshort-merged"
+  },
+  "partitions": [
+    {
+      "partition_id": "gen",
+      "module": "axi_stream_gen",
+      "source": "axi_stream_gen.v",
+      "instance_path": "gen",
+      "wrapper_top": "axi_stream_gen_wrapper",
+      "expected_ports": [
+        {"name": "clk", "role": "clock", "direction": "input", "width": 1},
+        {"name": "rst", "role": "reset", "direction": "input", "width": 1},
+        {"name": "tdata", "role": "launch", "direction": "output", "width": 8},
+        {"name": "tvalid", "role": "launch", "direction": "output", "width": 1},
+        {"name": "tready", "role": "capture", "direction": "input", "width": 1},
+        {"name": "tlast", "role": "launch", "direction": "output", "width": 1},
+        {"name": "done", "role": "ignore", "direction": "output", "width": 1}
+      ]
+    }
+  ]
+}

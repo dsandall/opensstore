@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "_note": "FLOORPLAN STUDY (expanded set): lower-left block",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 55,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 21,
+        "y0": 9,
+        "y1": 49
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 21,
+        "y0": 9,
+        "y1": 49
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 24,
+          "y0": 112,
+          "y1": 121
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 8,
+          "y0": 39,
+          "y1": 49
+        }
+      }
+    }
+  },
+  "_expect": "pass"
+}

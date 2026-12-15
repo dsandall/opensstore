@@ -1,0 +1,144 @@
+From d1e52cd1fea78a71e0ff0183c926de69de041182 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 16:55:00 -0800
+Subject: [PATCH 3/9] FEAT: xilinx: replay files may name a cell or net by
+ @<cell>/<port>
+
+-o preplaced and -o prerouted find a line's cell or net by connectivity
+when its name starts with '@': the net on that port of that cell, and as
+a cell, that net's driver. The packer names its feed-through and
+constant LUTs after nets, so a design that re-packs the same logic
+under other net names (a partition spliced into a larger design) makes
+them under other names; the address still finds them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/xilinx.cc | 52 +++++++++++++++++++++++++------
+ himbaechel/uarch/xilinx/xilinx.h  |  2 ++
+ 2 files changed, 44 insertions(+), 10 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index a52ccd13..0ec7dc4f 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -981,6 +981,38 @@ void XilinxImpl::check_user_bels() const
+     }
+ }
+ 
++// A cell or net a replay file names "@<cell>/<port>" is found by connectivity, not by name:
++// the net on that port of that cell, and as a cell, the net's driver.  The packer names the
++// cells it makes (feed-through and constant LUTs) and their nets after nets, and a design that
++// re-packs the same logic under other net names (a partition spliced into a larger design,
++// whose boundary nets take the outer design's names) makes them under other names.
++NetInfo *XilinxImpl::replay_net(const std::string &name) const
++{
++    const bool name_is_a_port_address = !name.empty() && name[0] == '@';
++    if (!name_is_a_port_address) {
++        auto it = ctx->nets.find(ctx->id(name));
++        return it == ctx->nets.end() ? nullptr : it->second.get();
++    }
++    auto slash = name.rfind('/');
++    if (slash == std::string::npos || slash < 2)
++        return nullptr;
++    auto cell = ctx->cells.find(ctx->id(name.substr(1, slash - 1)));
++    if (cell == ctx->cells.end())
++        return nullptr;
++    return cell->second->getPort(ctx->id(name.substr(slash + 1)));
++}
++
++CellInfo *XilinxImpl::replay_cell(const std::string &name) const
++{
++    const bool name_is_a_port_address = !name.empty() && name[0] == '@';
++    if (!name_is_a_port_address) {
++        auto it = ctx->cells.find(ctx->id(name));
++        return it == ctx->cells.end() ? nullptr : it->second.get();
++    }
++    NetInfo *net = replay_net(name);
++    return net == nullptr ? nullptr : net->driver.cell;
++}
++
+ // -o preplaced=<file>: one line per cell, "<cell name>\t<bel name>", as
+ // scripts/routing_dump.py writes from a reference build's --write JSON.
+ // Applied after packing, so the packer's own cells (split LUTs, constant
+@@ -1018,8 +1050,8 @@ void XilinxImpl::apply_preplaced(bool verbose)
+         const bool line_has_no_tab = (tab == std::string::npos);
+         if (line_has_no_tab)
+             continue;
+-        auto it = ctx->cells.find(ctx->id(line.substr(0, tab)));
+-        const bool this_design_has_no_such_cell = (it == ctx->cells.end());
++        CellInfo *named = replay_cell(line.substr(0, tab));
++        const bool this_design_has_no_such_cell = (named == nullptr);
+         if (this_design_has_no_such_cell) {
+             const bool note_this_missing_cell = verbose && missing < 40;
+             if (note_this_missing_cell)
+@@ -1032,7 +1064,7 @@ void XilinxImpl::apply_preplaced(bool verbose)
+         // routing_dump.py copies): it is a BEL attribute like any other, resolved
+         // and checked after placement.
+         // (with preplaced-share a site or bel this device lacks is not an error: it is looked up below, then skipped)
+-        std::string bel_name = bel_name_from_site_form(it->second.get(), reference_bel, !share_tiles);
++        std::string bel_name = bel_name_from_site_form(named, reference_bel, !share_tiles);
+         // With preplaced-share, a name no bel has (another tool's placement may name sites this chipdb does not
+         // resolve by coordinates) is looked up among every site bel by "<site>/<bel>", and skipped if not found
+         if (share_tiles && ctx->getBelByNameStr(bel_name) == BelId()) {
+@@ -1047,20 +1079,20 @@ void XilinxImpl::apply_preplaced(bool verbose)
+                 if (verbose && unknown < 40)
+                     log_info("Pre-placed: no bel '%s' (for cell '%s')\n", bel_name.c_str(), line.substr(0, tab).c_str());
+                 if (why_out)
+-                    *why_out << "refused\t" << it->second->type.c_str(ctx) << "\t" << line.substr(0, tab) << "\t" << bel_name
++                    *why_out << "refused\t" << named->type.c_str(ctx) << "\t" << line.substr(0, tab) << "\t" << bel_name
+                              << "\tno such bel\t-\t\n";
+                 unknown++;
+                 continue;
+             }
+             bel_name = ctx->nameOfBel(found->second);
+         }
+-        it->second->attrs[ctx->id("BEL")] = bel_name;
++        named->attrs[ctx->id("BEL")] = bel_name;
+         pinned++;
+         if (share_tiles)
+             continue;
+         // A reference build's own placement is a requirement, checked after placement like a BEL attribute; one
+         // taken from another tool (preplaced-share) is taken where legal, so its cells may end elsewhere.
+-        user_bels[it->first] = std::make_pair(reference_bel, bel_name);
++        user_bels[named->name] = std::make_pair(reference_bel, bel_name);
+         // The pinned cells' tiles are theirs alone: a new cell placed beside
+         // them would need site routing (bypass pins, output muxes) the
+         // reference routes may already lock, and the router cannot rip those up.
+@@ -1605,9 +1637,9 @@ void XilinxImpl::apply_prerouted()
+         const bool line_has_no_tab = (tab == std::string::npos);
+         if (line_has_no_tab)
+             continue;
+-        IdString net_id = ctx->id(line.substr(0, tab));
+-        auto it = ctx->nets.find(net_id);
+-        const bool this_design_has_no_such_net = (it == ctx->nets.end());
++        NetInfo *found = replay_net(line.substr(0, tab));
++        IdString net_id = found != nullptr ? found->name : ctx->id(line.substr(0, tab));
++        const bool this_design_has_no_such_net = (found == nullptr);
+         if (this_design_has_no_such_net) {
+             const bool note_this_missing_net = (missing < 10);
+             if (note_this_missing_net)
+@@ -1615,7 +1647,7 @@ void XilinxImpl::apply_prerouted()
+             missing++;
+             continue;
+         }
+-        NetInfo *ni = it->second.get();
++        NetInfo *ni = found;
+         std::vector<std::pair<WireId, PipId>> previous;   // the route this replaces, if any
+         const bool route_clocks_got_here_first = !ni->wires.empty();
+         if (route_clocks_got_here_first) {
+diff --git a/himbaechel/uarch/xilinx/xilinx.h b/himbaechel/uarch/xilinx/xilinx.h
+index 39e4f888..3921058c 100644
+--- a/himbaechel/uarch/xilinx/xilinx.h
++++ b/himbaechel/uarch/xilinx/xilinx.h
+@@ -292,6 +292,8 @@ struct XilinxImpl : HimbaechelAPI
+     IdString bel_tile_type(BelId bel) const;
+     bool is_logic_tile(BelId bel) const;
+     bool region_is_inside_the_window(const Region *r) const;
++    NetInfo *replay_net(const std::string &name) const;
++    CellInfo *replay_cell(const std::string &name) const;
+     bool is_bram_tile(BelId bel) const;
+ 
+     SiteIndex get_bel_site(BelId bel) const;
+-- 
+2.56.1
+

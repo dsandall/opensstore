@@ -1,0 +1,13 @@
+# shortshift project config — generated from split_flow.n2.json for vault breadth
+# (2026-07-21).
+[toolchain]
+name = "opensstore"
+
+[design]
+top = "aes_farm_top"
+sources = [
+  "aes_farm_top.sv",
+  "aes_core_gen.v",
+]
+xdc = "basys3.xdc"
+plan = "split_flow.n2.json"

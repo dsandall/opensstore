@@ -1,0 +1,41 @@
+From 363d2edbff1a8c3a4ca382e047df90b4d9116ac7 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Carlos=20Venegas=20Arrab=C3=A9?= <carlos@magnitude.es>
+Date: Mon, 30 Nov 2026 23:01:00 +0100
+Subject: [PATCH] router2: stop the mode 1 arc search when either queue runs
+ empty
+
+The forward search starts from the source and the backward search from
+the sink, both marked as visited before the loop, and both directions
+apply the same checks to every wire they add. So when one queue runs
+empty without meeting the other search, it has explored every wire it
+can reach inside the box, and the box has no path the two searches can
+use. Mode 1 kept going while either queue had wires left; stop as mode 0
+does, so an arc with no path in its box fails it sooner. A dedicated
+constant net, which only searches backwards, is unchanged.
+---
+ common/route/router2.cc | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/common/route/router2.cc b/common/route/router2.cc
+index e2e132d7..348962c9 100644
+--- a/common/route/router2.cc
++++ b/common/route/router2.cc
+@@ -983,9 +983,12 @@ struct Router2
+             int toexplore = 25000 * std::max(1, (ad.bb.x1 - ad.bb.x0) + (ad.bb.y1 - ad.bb.y0));
+             int iter = 0;
+ 
+-            // Mode 0 required both queues to be live
+-            while (((mode == 0) ? (!t.fwd_queue.empty() && !t.bwd_queue.empty())
+-                                : (!t.fwd_queue.empty() || !t.bwd_queue.empty())) &&
++            // Both queues must be live. The source and the sink start out visited and both
++            // directions apply the same checks to the wires they add, so once one queue runs
++            // empty without meeting the other search, the box has no path the searches can use.
++            // Only a dedicated constant net in mode 1 searches backwards alone.
++            const bool backwards_only = (mode == 1) && const_mode;
++            while ((backwards_only ? !t.bwd_queue.empty() : (!t.fwd_queue.empty() && !t.bwd_queue.empty())) &&
+                    ((!is_bb && midpoint_wire == -1) || iter < toexplore)) {
+                 ++iter;
+                 const bool time_to_report_progress = (iter % 5000000) == 0;
+-- 
+2.56.1
+

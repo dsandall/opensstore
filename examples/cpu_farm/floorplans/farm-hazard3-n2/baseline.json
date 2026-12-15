@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_config": "farm-hazard3-n2",
+  "_expect": "pass",
+  "_note": "cpu_farm hazard3 N=2 \u2014 two_otter_split's docs/64 slots (coreA/coreB -> core0/core1)",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y0": 56,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 49,
+          "y1": 51
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y0": 107,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 106,
+          "y1": 108
+        }
+      }
+    }
+  }
+}

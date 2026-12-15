@@ -1,0 +1,98 @@
+From 9f93183bd7c167b326141a03025ef89b234e48c8 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 16:49:44 -0800
+Subject: [PATCH 2/9] FEAT: xilinx: pr-cells=* takes every fabric cell; keep
+ tighter regions
+
+A window build of one partition's contents alone (opensstore's gen
+builds) has no common name prefix: pr-cells=* makes every logic, block
+RAM and DSP cell a window cell, IO, clocking and the constant sources
+static. A cell a pre-place script already confined to a region inside the
+window (the floorplan's own shape) keeps that region; the bel rule still
+holds it inside the window.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/pr_window.cc | 24 +++++++++++++++++++++++-
+ himbaechel/uarch/xilinx/xilinx.cc    |  2 +-
+ himbaechel/uarch/xilinx/xilinx.h     |  1 +
+ 3 files changed, 25 insertions(+), 2 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/pr_window.cc b/himbaechel/uarch/xilinx/pr_window.cc
+index 30d68a0d..61a802b3 100644
+--- a/himbaechel/uarch/xilinx/pr_window.cc
++++ b/himbaechel/uarch/xilinx/pr_window.cc
+@@ -96,6 +96,14 @@ bool XilinxImpl::pr_window_cell(const CellInfo *ci) const
+         return false;
+     if (prw_cells.count(ci->name))
+         return true;
++    // -o pr-cells=*: every fabric cell (logic, block RAM, DSP) is a window cell, so a build of the window's
++    // contents alone needs no common name prefix; IO, clocking and the constant sources stay static
++    const bool every_fabric_cell = (prw_prefix == "*");
++    if (every_fabric_cell) {
++        const std::string t = ci->type.str(ctx);
++        return boost::starts_with(t, "SLICE_") || t == "CARRY4" || t == "SELMUX2_1" || boost::starts_with(t, "RAMB") ||
++               boost::starts_with(t, "FIFO") || boost::starts_with(t, "DSP48");
++    }
+     return boost::starts_with(ci->name.str(ctx), prw_prefix);
+ }
+ 
+@@ -198,6 +206,16 @@ void XilinxImpl::pr_window_reserve()
+     log_info("PR window: %d wires reserved from %s\n", n, path.c_str());
+ }
+ 
++bool XilinxImpl::region_is_inside_the_window(const Region *r) const
++{
++    if (!r->constr_bels)
++        return false;
++    for (BelId bel : r->bels)
++        if (prw_tile[bel.tile] == 0)
++            return false;
++    return true;
++}
++
+ void XilinxImpl::pr_window_constrain_cells()
+ {
+     if (!prw_active)
+@@ -234,8 +252,12 @@ void XilinxImpl::pr_window_constrain_cells()
+         CellInfo *ci = cell.second.get();
+         if (!prw_cells.count(ci->name))
+             continue;
+-        ctx->constrainCellToRegion(ci->name, rname);
+         n++;
++        // a cell a pre-place script has already confined to a region inside the window (a floorplan's own
++        // shape, tighter than the window's rectangle) keeps it; the bel rule still holds it inside
++        if (ci->region != nullptr && region_is_inside_the_window(ci->region))
++            continue;
++        ctx->constrainCellToRegion(ci->name, rname);
+     }
+     if (pulled_in != 0)
+         log_warning("PR window: %d cells outside the prefix were pulled into the window by their clusters\n", pulled_in);
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index b773875e..a52ccd13 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -156,7 +156,7 @@ po::options_description XilinxImpl::getUArchOptions()
+                            "x0,y0,x1,y1 (tile grid, inclusive): a reconfigurable window. The cells named by -o pr-cells "
+                            "are placed inside it and nothing else is; a pip inside it may only be used by a net with a "
+                            "pin inside, so the static design never routes through it (pr_window.cc)");
+-    specific.add_options()("pr-cells", po::value<std::string>(), "name prefix of the cells inside the -o pr-window");
++    specific.add_options()("pr-cells", po::value<std::string>(), "name prefix of the cells inside the -o pr-window, or * for every logic, block RAM and DSP cell");
+     specific.add_options()("pr-reserve", po::value<std::string>(),
+                            "one bel name per line: the wire on each bel's pin is withheld from every net "
+                            "(a window build keeps off the nodes the static design drives into the window)");
+diff --git a/himbaechel/uarch/xilinx/xilinx.h b/himbaechel/uarch/xilinx/xilinx.h
+index a398696e..39e4f888 100644
+--- a/himbaechel/uarch/xilinx/xilinx.h
++++ b/himbaechel/uarch/xilinx/xilinx.h
+@@ -291,6 +291,7 @@ struct XilinxImpl : HimbaechelAPI
+     const XlnxTileInstExtraDataPOD *tile_extra_data(int tile) const;
+     IdString bel_tile_type(BelId bel) const;
+     bool is_logic_tile(BelId bel) const;
++    bool region_is_inside_the_window(const Region *r) const;
+     bool is_bram_tile(BelId bel) const;
+ 
+     SiteIndex get_bel_site(BelId bel) const;
+-- 
+2.56.1
+

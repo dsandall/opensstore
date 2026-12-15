@@ -1,0 +1,4 @@
+[workspace]
+members = ["split_flow/store", "split_flow/opensstore-contract"]
+default-members = ["split_flow/store"]
+resolver = "3"

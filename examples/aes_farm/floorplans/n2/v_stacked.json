@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "STUDY (docs/62): STACKED topology instead of side-by-side. Both gens span the full die width (X2-37); genA = top band (Y0-22), genB = bottom band (Y24-46), separated by a guard row. Same area class, orthogonal aspect+adjacency to the baseline -> the strongest floorplan-topology contrast for the 2-gen case.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 37,
+        "y0": 0,
+        "y1": 22
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 37,
+        "y0": 0,
+        "y1": 22
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "bottom",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 90,
+          "y0": 133,
+          "y1": 138
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 37,
+          "y0": 17,
+          "y1": 22
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 90,
+        "y1": 131
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 37,
+        "y0": 24,
+        "y1": 46
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 37,
+        "y0": 24,
+        "y1": 46
+      },
+      "_note_edge": "logic fills from the boundary zone DOWN to nextpnr_grid.y1 (=131, the band's high-grid_y edge). So the boundary zone must sit at the band's LOW-grid_y (high-CLB-Y) edge -- the top of the band -- or the logic region collapses (docs/62).",
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 90,
+          "y0": 109,
+          "y1": 114
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 37,
+          "y0": 41,
+          "y1": 46
+        }
+      }
+    }
+  }
+}

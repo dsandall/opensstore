@@ -1,0 +1,4 @@
+[submodule "nextpnr-xilinx"]
+        path = nextpnr-xilinx
+        url = https://github.com/dsandall/nextpnr-xilinx.git
+        branch = opensstore

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "_note": "FLOORPLAN STUDY (expanded set): centred column",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 35,
+        "x1": 74,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 12,
+        "x1": 29,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 12,
+        "x1": 29,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 74,
+          "y0": 120,
+          "y1": 129
+        },
+        "vivado_clb": {
+          "x0": 23,
+          "x1": 29,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    }
+  },
+  "_expect": "pass"
+}

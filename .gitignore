@@ -1,0 +1,30 @@
+# cargo's target/ — this checkout is its own workspace, so the engine builds HERE
+# (was split_flow/store/target/, which the store's own .gitignore covered).
+/target/
+build/
+nextpnr-xilinx/
+*.fasm
+*.frames
+*.bit
+*.bba
+bin_cache/
+**_pycache_**
+
+# per-project store and vault state (gen_state, obits, pinned packages)
+.sstore/
+.vault/
+
+# JSON the example and corpus generators write beside their sources. Authored plans,
+# floorplans and test fixtures are tracked.
+examples/*/split_flow.*.json
+examples/*/*_config.json
+examples/*/floorplans/auto-*.json
+tests/corpus/seam_drain/split_flow.json
+tests/corpus/seam_drain/seam_config.json
+tests/corpus/stress_*/split_flow.json
+tests/corpus/stress_*/floorplans/auto.json
+# floorplan sweep results and logs
+sweep_results.json
+tests/corpus/seam_drain/floorplans/drain_sweep_results.json
+tests/corpus/seam_drain/floorplans/drain/
+.pytest_cache/

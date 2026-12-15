@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "cpu_farm socket-otter (docs/141) \u2014 riscv-coreswap's swap-socket slot (docs/60/61)",
+  "gen_regions": {
+    "core": {
+      "nextpnr_grid": {
+        "x0": 14,
+        "x1": 104,
+        "y0": 107,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 104,
+          "y0": 106,
+          "y1": 107
+        }
+      }
+    }
+  }
+}

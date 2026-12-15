@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "docs/85: per-interface boundary edges. Same regions as baseline, but core0's egress FFs go on its RIGHT edge (facing core1) and core1's on its LEFT edge (facing core0); the led_we control bit goes on TOP for both. Exercises edge-spanning boundary placement. Signal membership comes from the plan expected_ports iface (docs/121 Phase 4); this file only places the interfaces.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 20,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "interfaces": {
+          "leds": {
+            "edge": "right",
+            "width": 2
+          },
+          "ctrl": {
+            "edge": "top",
+            "width": 2
+          }
+        },
+        "default": {
+          "edge": "right",
+          "width": 2
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 41,
+        "y0": 0,
+        "y1": 45
+      },
+      "boundary_zone": {
+        "interfaces": {
+          "leds": {
+            "edge": "left",
+            "width": 2
+          },
+          "ctrl": {
+            "edge": "top",
+            "width": 2
+          }
+        },
+        "default": {
+          "edge": "left",
+          "width": 2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "bind_action_key": "07549f9d8196d71aba629d00ebd7e42747fab955eef225204dc390f485a77f0a",
+  "bind_mode": "routing-reuse",
+  "cells_locked": null,
+  "confinement_margin": "0",
+  "engine": "sstore",
+  "floorplan": {
+    "content_key": "23129af136c0d1998e75e745c84f2f3e0728f1b43925524810ce89df767beee3",
+    "name": "baseline",
+    "path": "/home/user/.shortshift/examples/axi_stream_test/baseline.json"
+  },
+  "fmax_mhz": 262.19,
+  "frozen_import": true,
+  "gen_selection": {
+    "constraints": {
+      "requested_period": "10.0",
+      "seed": null
+    },
+    "floorplan": {
+      "content_key": "23129af136c0d1998e75e745c84f2f3e0728f1b43925524810ce89df767beee3",
+      "name": "baseline",
+      "path": "/home/user/.shortshift/examples/axi_stream_test/baseline.json"
+    },
+    "miss_build": {
+      "jobs": 1,
+      "rc": 0,
+      "runner": "pipeline_gen",
+      "targets": [
+        "gen"
+      ],
+      "wall_ms": 4845
+    },
+    "partitions": {
+      "gen": {
+        "candidates": 0,
+        "fit": 0,
+        "hasher": "sv-elab",
+        "impl_id": "bee8a3420b4f5264ff59724268fa47e7263695149b2d8df519ce5bd78f5d1f59",
+        "outcome": "built",
+        "reason": "miss: built via gen pipeline, published",
+        "spec_address": "cd55375d464467f14afbdcb980f8911f07210cafe16a2dd6f2fb17c5cdbb0af5"
+      }
+    },
+    "schema": 1,
+    "sstore_version": "0.2.0+ga46ffb9",
+    "store_root": "/home/user/.shortshift/examples/axi_stream_test/.sstore"
+  },
+  "glue_cached": true,
+  "knobs": {
+    "bind_mode": "routing-reuse",
+    "confine_rest": null,
+    "const_freeze": true,
+    "dump_state": null,
+    "faithful_reuse": false,
+    "ff_only": false,
+    "freq": null,
+    "frozen_import": true,
+    "fuzzy_breakaway": null,
+    "fuzzy_hops": null,
+    "native_import": true,
+    "no_glue_cache": false,
+    "replay_conflict": "auto",
+    "reuse_routing": true
+  },
+  "lock_mode": null,
+  "native_import": true,
+  "obit": {
+    "gen": {
+      "content_address": "cd55375d464467f14afbdcb980f8911f07210cafe16a2dd6f2fb17c5cdbb0af5",
+      "members": {
+        "axi_stream_gen_wrapper_routed.json": "8781b987396020f0ee911e98c67f6618bfa74a575b47b99bca500ce2d2a399d2",
+        "boundary_manifest.json": "3b84eea16aaabb2967e7fe738acf5450791bc5211b3813b6c70bbbb6f355ed71",
+        "gen_state.json": "d5ee6d32493913b0d65b0405938407bed270d5ff506ee2cfb1dd2e4be412e5ff",
+        "preflight.json": "23249ea43c0c911176a9e9e3785fd7c32884cd95cba05e475ab04c8cbbdf91eb"
+      },
+      "preflight": {
+        "boundary": {
+          "allocatable_corner_tiles": 11,
+          "available_corner_tiles": 26,
+          "need": 11,
+          "utilization": 0.4231
+        },
+        "effective_slice_sites": 84,
+        "hard": {},
+        "logic": {
+          "CARRY4": {
+            "compatible_bels": 84,
+            "need": 2,
+            "utilization": 0.0238
+          },
+          "SLICE_FFX": {
+            "compatible_bels": 672,
+            "need": 12,
+            "utilization": 0.0179
+          },
+          "SLICE_LUTX": {
+            "compatible_bels": 672,
+            "need": 28,
+            "utilization": 0.0417
+          }
+        },
+        "partition_id": "gen",
+        "status": "ok",
+        "version": 1
+      },
+      "spec_address": "cd55375d464467f14afbdcb980f8911f07210cafe16a2dd6f2fb17c5cdbb0af5"
+    }
+  },
+  "partitions": [
+    "gen"
+  ],
+  "replay_conflict": "auto",
+  "reuse_routing": true,
+  "routing_replay": {
+    "applicable": true,
+    "load": {
+      "bound_nets": 43,
+      "bound_wires": 428,
+      "requested_nets": 43,
+      "requested_wires": 428,
+      "root_dropped_nets": 0,
+      "severed_wires": 0,
+      "status": "complete"
+    },
+    "route": {
+      "iterations": 2,
+      "kept_arcs": 77,
+      "replay_arcs": 139,
+      "replay_nets": 43,
+      "rerouted_arcs": 2,
+      "router1_tail": 0,
+      "seeded_arcs": 79,
+      "status": "complete",
+      "unbound_arcs": 0,
+      "yielded_nets": 0
+    }
+  },
+  "status": "complete",
+  "steps": {
+    "bitgen": 0.27,
+    "combine": 0.07,
+    "dump": 0.0,
+    "gen_sources": "ok",
+    "import_prep": 0.07,
+    "nextpnr": 2.18
+  },
+  "toolchain": {
+    "chipdb": "/home/user/.shortshift/toolchains/opensstore/build/chipdb/xc7a50tcpg236.bin",
+    "chipdb_sha256": "3e5a906c60b7f256423084013e930e3870e970289c124823898cf5b426ce6547",
+    "nextpnr": {
+      "bin": "/home/user/.shortshift/toolchains/opensstore/nextpnr-xilinx/build/nextpnr-xilinx",
+      "mode": "host",
+      "sha256": "8dfc9b63c399c29f914e39515220a6f226c83f936f3ca6f26b3e1dce92d8fc2f"
+    },
+    "opensstore_image": "opensstore:debian-trixie",
+    "opensstore_image_id": "sha256:bb56281fc4f2ff672f14f3dad7924d9d81e2c727e6df5f81f2f4d144247ffef6",
+    "release_manifest_sha256": null
+  },
+  "top": "axi_stream_test",
+  "total_s": 8.11
+}

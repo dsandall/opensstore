@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "_note": "FAIL (gen-boundary-undersized): left BRAM column 19 region \u2014 the region's boundary band offers too few corner tiles for the socket's boundary FFs. Inherited from riscv-coreswap where it was mislabeled _expect:pass but always failed the same way (its sweep_results.json); relabeled honest per the docs/64 set-hygiene precedent (docs/141).",
+  "gen_regions": {
+    "core": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 35,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 0,
+        "x1": 12,
+        "y0": 0,
+        "y1": 48
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 35,
+          "y0": 107,
+          "y1": 108
+        },
+        "vivado_clb": {
+          "x0": 0,
+          "x1": 12,
+          "y0": 47,
+          "y1": 48
+        }
+      }
+    }
+  },
+  "_expect": "fail"
+}

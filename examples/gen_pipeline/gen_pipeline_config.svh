@@ -1,0 +1,1 @@
+`define GEN_PIPELINE_N 2

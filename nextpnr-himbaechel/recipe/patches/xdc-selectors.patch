@@ -1,0 +1,402 @@
+From dafc94fd481fae394a957acb320441a60fb31c79 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Tue, 1 Dec 2026 12:06:10 -0800
+Subject: [PATCH] FIX: xilinx: match XDC port globs and hierarchical NAME
+ filters
+
+set_property on [get_ports ddram0_dq*] previously looked up the pattern
+as a literal cell name, silently dropping LiteX IBUF_LOW_PWR constraints.
+
+Share the existing nonrecursive multicycle glob matcher with property
+selectors. Match * and ? case-sensitively, keep bus brackets literal,
+restrict get_ports to port cells, and deduplicate overlapping patterns.
+Support get_cells -hierarchical/-hier/-quiet and NAME =~ / NAME ==
+filters, intersecting filters with positional patterns and rejecting
+unsupported expressions rather than broadening the selection.
+
+Tests: all 26 XilinxXdcTest cases pass (13 added). Before the parser fix,
+11 of the initial 25 cases failed. Built and ran only unit tests using
+an xc7a50t fixture chipdb; no P&R or hardware runs.
+---
+ himbaechel/uarch/xilinx/tests/xdc_test.cc | 155 ++++++++++++++++++++
+ himbaechel/uarch/xilinx/xdc.cc            | 166 +++++++++++++---------
+ 2 files changed, 253 insertions(+), 68 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/tests/xdc_test.cc b/himbaechel/uarch/xilinx/tests/xdc_test.cc
+index 2a3ee561..827c7696 100644
+--- a/himbaechel/uarch/xilinx/tests/xdc_test.cc
++++ b/himbaechel/uarch/xilinx/tests/xdc_test.cc
+@@ -189,3 +189,158 @@ TEST_F(XilinxXdcTest, conflicting_pulltype_does_not_overwrite_existing_pull)
+     ASSERT_EQ(sda->attrs.count(ctx->id("PULLTYPE")), 1U);
+     EXPECT_EQ(sda->attrs.at(ctx->id("PULLTYPE")).as_string(), "PULLUP");
+ }
++
++// LiteX emits this to disable low-power input buffers on every DDR data pin.
++TEST_F(XilinxXdcTest, port_glob_selects_all_matching_ports_not_internal_cells)
++{
++    CellInfo *dq0 = ctx->createCell(ctx->id("ddram0_dq[0]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *dq1 = ctx->createCell(ctx->id("ddram0_dq[1]"), ctx->id("$nextpnr_ibuf"));
++    CellInfo *dqs = ctx->createCell(ctx->id("ddram0_dqs_p[0]"), ctx->id("$nextpnr_obuf"));
++    CellInfo *other = ctx->createCell(ctx->id("ddram1_dq[0]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *internal = ctx->createCell(ctx->id("ddram0_dq_reg"), ctx->id("FDRE"));
++    CellInfo *uppercase = ctx->createCell(ctx->id("DDRAM0_dq[0]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *prefix = ctx->createCell(ctx->id("x_ddram0_dq[0]"), ctx->id("$nextpnr_iobuf"));
++    parse("set_property IBUF_LOW_PWR FALSE [get_ports ddram0_dq*]\n");
++    for (CellInfo *cell : {dq0, dq1, dqs}) {
++        ASSERT_EQ(cell->attrs.count(ctx->id("IBUF_LOW_PWR")), 1U);
++        EXPECT_EQ(cell->attrs.at(ctx->id("IBUF_LOW_PWR")).as_string(), "FALSE");
++    }
++    for (CellInfo *cell : {other, internal, uppercase, prefix})
++        EXPECT_EQ(cell->attrs.count(ctx->id("IBUF_LOW_PWR")), 0U);
++}
++
++TEST_F(XilinxXdcTest, port_question_mark_matches_one_character_and_bus_brackets_are_literal)
++{
++    CellInfo *dq3 = ctx->createCell(ctx->id("dq[3]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *dq12 = ctx->createCell(ctx->id("dq[12]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *dq3_plain = ctx->createCell(ctx->id("dq3"), ctx->id("$nextpnr_iobuf"));
++    parse("set_property IOSTANDARD SSTL15 [get_ports {dq[?]}]\n");
++    EXPECT_EQ(dq3->attrs.count(ctx->id("IOSTANDARD")), 1U);
++    EXPECT_EQ(dq12->attrs.count(ctx->id("IOSTANDARD")), 0U);
++    EXPECT_EQ(dq3_plain->attrs.count(ctx->id("IOSTANDARD")), 0U);
++}
++
++TEST_F(XilinxXdcTest, exact_port_names_keep_bus_bits_and_the_single_bit_fallback)
++{
++    CellInfo *dq3 = ctx->createCell(ctx->id("dq[3]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *dq4 = ctx->createCell(ctx->id("dq[4]"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *one = ctx->createCell(ctx->id("one"), ctx->id("$nextpnr_ibuf"));
++    CellInfo *internal = ctx->createCell(ctx->id("internal"), ctx->id("FDRE"));
++    parse("set_property IOSTANDARD SSTL15 [get_ports {dq[3] one[0] internal}]\n");
++    EXPECT_EQ(dq3->attrs.count(ctx->id("IOSTANDARD")), 1U);
++    EXPECT_EQ(dq4->attrs.count(ctx->id("IOSTANDARD")), 0U);
++    EXPECT_EQ(one->attrs.count(ctx->id("IOSTANDARD")), 1U);
++    EXPECT_EQ(internal->attrs.count(ctx->id("IOSTANDARD")), 0U);
++}
++
++TEST_F(XilinxXdcTest, overlapping_port_patterns_apply_each_property_once)
++{
++    CellInfo *dq0 = ctx->createCell(ctx->id("dq0"), ctx->id("$nextpnr_iobuf"));
++    CellInfo *dq1 = ctx->createCell(ctx->id("dq1"), ctx->id("$nextpnr_iobuf"));
++    parse("set_property -dict {IBUF_LOW_PWR FALSE IOSTANDARD SSTL15} [get_ports {dq* dq? dq0 dq*}]\n");
++    for (CellInfo *cell : {dq0, dq1}) {
++        EXPECT_EQ(cell->attrs.at(ctx->id("IBUF_LOW_PWR")).as_string(), "FALSE");
++        EXPECT_EQ(cell->attrs.at(ctx->id("IOSTANDARD")).as_string(), "SSTL15");
++    }
++}
++
++TEST_F(XilinxXdcTest, a_glob_is_not_shadowed_by_a_literal_cell_name)
++{
++    CellInfo *literal = ctx->createCell(ctx->id("*literal"), ctx->id("$nextpnr_ibuf"));
++    CellInfo *other = ctx->createCell(ctx->id("otherliteral"), ctx->id("$nextpnr_ibuf"));
++    parse("set_property IBUF_LOW_PWR FALSE [get_ports *literal]\n");
++    EXPECT_EQ(literal->attrs.count(ctx->id("IBUF_LOW_PWR")), 1U);
++    EXPECT_EQ(other->attrs.count(ctx->id("IBUF_LOW_PWR")), 1U);
++}
++
++TEST_F(XilinxXdcTest, hierarchical_name_filter_matches_full_names)
++{
++    CellInfo *phy = ctx->createCell(ctx->id("soc/ddrphy/mmcm"), ctx->id("MMCME2_ADV"));
++    CellInfo *deep = ctx->createCell(ctx->id("soc/ddrphy/sub/mmcm"), ctx->id("MMCME2_ADV"));
++    CellInfo *crg = ctx->createCell(ctx->id("soc/crg/mmcm"), ctx->id("MMCME2_ADV"));
++    CellInfo *suffix = ctx->createCell(ctx->id("soc/ddrphy/mmcm_extra"), ctx->id("MMCME2_ADV"));
++    CellInfo *uppercase = ctx->createCell(ctx->id("soc/DDRPHY/mmcm"), ctx->id("MMCME2_ADV"));
++    parse("set_property LOC MMCME2_ADV_X0Y2 [get_cells -hierarchical -quiet -filter {NAME =~ *ddrphy/*mmcm}]\n");
++    for (CellInfo *cell : {phy, deep}) {
++        ASSERT_EQ(cell->attrs.count(ctx->id("LOC")), 1U);
++        EXPECT_EQ(cell->attrs.at(ctx->id("LOC")).as_string(), "MMCME2_ADV_X0Y2");
++    }
++    for (CellInfo *cell : {crg, suffix, uppercase})
++        EXPECT_EQ(cell->attrs.count(ctx->id("LOC")), 0U);
++}
++
++TEST_F(XilinxXdcTest, name_filter_question_marks_do_not_interpret_bus_brackets)
++{
++    CellInfo *one = ctx->createCell(ctx->id("phy/g[3].q"), ctx->id("FDRE"));
++    CellInfo *two = ctx->createCell(ctx->id("phy/g[12].q"), ctx->id("FDRE"));
++    CellInfo *plain = ctx->createCell(ctx->id("phy/g3.q"), ctx->id("FDRE"));
++    parse("set_property KEEP TRUE [get_cells -hier -filter {NAME =~ \"phy/g[?].q\"}]\n");
++    EXPECT_EQ(one->attrs.count(ctx->id("KEEP")), 1U);
++    EXPECT_EQ(two->attrs.count(ctx->id("KEEP")), 0U);
++    EXPECT_EQ(plain->attrs.count(ctx->id("KEEP")), 0U);
++}
++
++TEST_F(XilinxXdcTest, name_equality_filter_does_not_expand_wildcards)
++{
++    CellInfo *literal = ctx->createCell(ctx->id("phy/mmcm*?"), ctx->id("MMCME2_ADV"));
++    CellInfo *other = ctx->createCell(ctx->id("phy/mmcm01"), ctx->id("MMCME2_ADV"));
++    parse("set_property LOC MMCME2_ADV_X0Y2 [get_cells -hierarchical -filter {NAME == phy/mmcm*?}]\n");
++    EXPECT_EQ(literal->attrs.count(ctx->id("LOC")), 1U);
++    EXPECT_EQ(other->attrs.count(ctx->id("LOC")), 0U);
++}
++
++TEST_F(XilinxXdcTest, name_filter_narrows_positional_patterns_in_either_option_order)
++{
++    CellInfo *phy = ctx->createCell(ctx->id("phy/mmcm"), ctx->id("MMCME2_ADV"));
++    CellInfo *crg = ctx->createCell(ctx->id("crg/mmcm"), ctx->id("MMCME2_ADV"));
++    CellInfo *reg = ctx->createCell(ctx->id("phy/reg"), ctx->id("FDRE"));
++    parse("set_property LOC MMCME2_ADV_X0Y2 [get_cells -hierarchical -filter {NAME =~ */mmcm} {phy/* phy/mmcm}]\n"
++          "set_property KEEP TRUE [get_cells phy/* -hier -filter \"NAME == phy/mmcm\"]\n");
++    EXPECT_EQ(phy->attrs.at(ctx->id("LOC")).as_string(), "MMCME2_ADV_X0Y2");
++    EXPECT_EQ(phy->attrs.count(ctx->id("KEEP")), 1U);
++    for (CellInfo *cell : {crg, reg}) {
++        EXPECT_EQ(cell->attrs.count(ctx->id("LOC")), 0U);
++        EXPECT_EQ(cell->attrs.count(ctx->id("KEEP")), 0U);
++    }
++}
++
++TEST_F(XilinxXdcTest, cell_name_globs_select_internal_cells_without_a_filter)
++{
++    CellInfo *one = ctx->createCell(ctx->id("phy/q0"), ctx->id("FDRE"));
++    CellInfo *two = ctx->createCell(ctx->id("phy/q12"), ctx->id("FDRE"));
++    parse("set_property KEEP TRUE [get_cells -hierarchical phy/q?]\n");
++    EXPECT_EQ(one->attrs.count(ctx->id("KEEP")), 1U);
++    EXPECT_EQ(two->attrs.count(ctx->id("KEEP")), 0U);
++}
++
++TEST_F(XilinxXdcTest, unmatched_globs_and_filters_are_nonfatal_and_do_not_select_other_cells)
++{
++    CellInfo *one = ctx->createCell(ctx->id("one"), ctx->id("$nextpnr_ibuf"));
++    EXPECT_NO_THROW(parse("set_property IOSTANDARD SSTL15 [get_ports missing*]\n"
++                          "set_property KEEP TRUE [get_cells -hierarchical -filter {NAME =~ missing?}]\n"
++                          "set_property KEEP TRUE [get_cells -filter {NAME =~ {}}]\n"));
++    EXPECT_EQ(one->attrs.count(ctx->id("IOSTANDARD")), 0U);
++    EXPECT_EQ(one->attrs.count(ctx->id("KEEP")), 0U);
++}
++
++TEST_F(XilinxXdcTest, unsupported_cell_filters_and_options_are_errors_not_broad_selections)
++{
++    CellInfo *one = ctx->createCell(ctx->id("one"), ctx->id("FDRE"));
++    for (const std::string selector : {"-hierarchical -filter {REF_NAME =~ FD*}", "-filter {NAME != one}",
++                                        "-filter {NAME =~ * || NAME == one}", "-filter", "-regexp .*"}) {
++        EXPECT_THROW(parse("set_property KEEP TRUE [get_cells " + selector + "]\n"), log_execution_error_exception);
++        EXPECT_EQ(one->attrs.count(ctx->id("KEEP")), 0U);
++    }
++}
++
++TEST_F(XilinxXdcTest, multicycle_and_property_selectors_share_glob_semantics)
++{
++    CellInfo *one = ctx->createCell(ctx->id("phy/g[3].q"), ctx->id("FDRE"));
++    CellInfo *two = ctx->createCell(ctx->id("phy/g[12].q"), ctx->id("FDRE"));
++    parse("set_property KEEP TRUE [get_cells -hier -filter {NAME =~ **g[?].q}]\n"
++          "set_multicycle_path 3 -to [get_cells -hier -filter {NAME =~ **g[?].q}]\n");
++    EXPECT_EQ(one->attrs.at(ctx->id("NEXTPNR_MCP_SETUP")).as_string(), "3");
++    EXPECT_EQ(one->attrs.count(ctx->id("KEEP")), 1U);
++    EXPECT_EQ(two->attrs.count(ctx->id("NEXTPNR_MCP_SETUP")), 0U);
++    EXPECT_EQ(two->attrs.count(ctx->id("KEEP")), 0U);
++}
+diff --git a/himbaechel/uarch/xilinx/xdc.cc b/himbaechel/uarch/xilinx/xdc.cc
+index b2c6880c..992e1aee 100644
+--- a/himbaechel/uarch/xilinx/xdc.cc
++++ b/himbaechel/uarch/xilinx/xdc.cc
+@@ -51,6 +51,8 @@ void XilinxImpl::parse_xdc(const std::string &filename)
+         return std::all_of(str.begin(), str.end(), [](char c) { return std::isspace(c); });
+     };
+     auto strip_quotes = [&](const std::string &str) {
++        if (str.empty())
++            return str;
+         if (str.at(0) == '"') {
+             const bool is_closed = str.size() >= 2 && str.back() == '"';
+             if (!is_closed)
+@@ -184,6 +186,31 @@ void XilinxImpl::parse_xdc(const std::string &filename)
+             return str.substr(0, str.size() - 3);
+         return std::string();
+     };
++    auto glob_match = [](const std::string &name, const std::string &pat) {
++        // Vivado name globs: '*' matches any run, '?' one character.
++        // Bus brackets are literal, not character classes; '/' is an ordinary character.
++        size_t n = 0, p = 0, star = std::string::npos, mark = 0;
++        while (n < name.size()) {
++            bool pattern_remaining = p < pat.size();
++            bool pattern_char_matches = pattern_remaining && pat[p] != '*' && (pat[p] == name[n] || pat[p] == '?');
++            bool pattern_at_star = pattern_remaining && pat[p] == '*';
++            bool can_backtrack_to_star = star != std::string::npos;
++            if (pattern_char_matches) {
++                ++n;
++                ++p;
++            } else if (pattern_at_star) {
++                star = p++;
++                mark = n;
++            } else if (can_backtrack_to_star) {
++                p = star + 1;
++                n = ++mark;
++            } else
++                return false;
++        }
++        while (p < pat.size() && pat[p] == '*')
++            ++p;
++        return p == pat.size();
++    };
+     auto get_cells = [&](std::string str) {
+         std::vector<CellInfo *> tgt_cells;
+         if (str.empty() || str.front() != '[')
+@@ -202,64 +229,91 @@ void XilinxImpl::parse_xdc(const std::string &filename)
+             log_error("targets other than 'get_ports' or 'get_cells' are not supported (on line %d)\n", lineno);
+         if (split.size() < 2)
+             log_error("failed to parse target (on line %d)\n", lineno);
+-        std::string target_word;
+-        if (split.front() == "get_cells") {
+-            int cursor = 1;
+-            while (cursor < int(split.size()) && !split.at(cursor).empty() && split.at(cursor).at(0) == '-') {
+-                if (split.at(cursor) == "-hier") {
+-                    ++cursor;
++        const bool ports_only = split.front() == "get_ports";
++        std::string target_word, filter_pattern;
++        bool has_filter = false, filter_exact = false;
++        if (!ports_only) {
++            for (size_t cursor = 1; cursor < split.size(); ++cursor) {
++                const std::string &opt = split.at(cursor);
++                // The frontend has flattened the hierarchy; NAME still holds the full name.
++                if (opt == "-hier" || opt == "-hierarchical" || opt == "-quiet")
++                    continue;
++                if (opt == "-filter" && !has_filter && cursor + 1 < split.size()) {
++                    const auto expr = tcl_words(strip_quotes(split.at(++cursor)));
++                    const bool is_name_filter =
++                            expr.size() == 3 && expr.at(0) == "NAME" && (expr.at(1) == "=~" || expr.at(1) == "==");
++                    if (!is_name_filter) {
++                        log_nonfatal_error("unsupported get_cells filter '%s' (on line %d)\n", split.at(cursor).c_str(),
++                                           lineno);
++                        num_errors++;
++                        return tgt_cells;
++                    }
++                    filter_pattern = strip_quotes(expr.at(2));
++                    filter_exact = expr.at(1) == "==";
++                    has_filter = true;
+                     continue;
+                 }
+-                log_nonfatal_error("unsupported get_cells option '%s' (on line %d)\n", split.at(cursor).c_str(), lineno);
+-                num_errors++;
+-                return tgt_cells;
++                if (!opt.empty() && opt.front() == '-') {
++                    log_nonfatal_error("unsupported get_cells option '%s' (on line %d)\n", opt.c_str(), lineno);
++                    num_errors++;
++                    return tgt_cells;
++                }
++                if (!target_word.empty()) {
++                    log_nonfatal_error("unsupported get_cells selector form '%s' (on line %d)\n", str.c_str(), lineno);
++                    num_errors++;
++                    return tgt_cells;
++                }
++                target_word = opt;
+             }
+-            if (cursor >= int(split.size())) {
++            if (target_word.empty() && !has_filter) {
+                 log_nonfatal_error("failed to parse get_cells target (on line %d)\n", lineno);
+                 num_errors++;
+                 return tgt_cells;
+             }
+-            bool single_name_follows_options = (cursor + 1) == int(split.size());
+-            if (!single_name_follows_options) {
+-                log_nonfatal_error("unsupported get_cells selector form '%s' (on line %d)\n", str.c_str(), lineno);
+-                num_errors++;
+-                return tgt_cells;
+-            }
+-            target_word = split.at(cursor);
+         } else {
+             target_word = positional_name(split);
+-            // Options and no name: the same as a filter this reader does not
+-            // evaluate. Nothing is selected, and that is not an error.
+-            const bool options_and_no_name = target_word.empty();
+-            if (options_and_no_name)
++            if (target_word.empty())
+                 return tgt_cells;
+         }
+-        for (const std::string &target_name : tcl_words(strip_quotes(target_word))) {
+-            IdString cellname = ctx->id(target_name);
+-            if (!ctx->cells.count(cellname)) {
+-                std::string base = debus_zero(target_name);
+-                bool debussed_name_exists = !base.empty() && ctx->cells.count(ctx->id(base));
+-                if (debussed_name_exists)
+-                    cellname = ctx->id(base);
+-            }
+-            const bool cell_is_known = ctx->cells.count(cellname) != 0;
+-            if (cell_is_known) {
+-                CellInfo *cell = ctx->cells.at(cellname).get();
+-                // `{a a}` used to append the cell twice, and set_property then
+-                // reported "found multiple properties" for the one cell.
+-                const bool already_listed = std::find(tgt_cells.begin(), tgt_cells.end(), cell) != tgt_cells.end();
+-                const bool keep_this_one = !already_listed;
+-                if (keep_this_one)
+-                    tgt_cells.push_back(cell);
++        pool<IdString> selected;
++        auto add_cell = [&](CellInfo *cell) {
++            if (ports_only &&
++                !cell->type.in(ctx->id("$nextpnr_ibuf"), ctx->id("$nextpnr_obuf"), ctx->id("$nextpnr_iobuf")))
++                return false;
++            const std::string name = cell->name.str(ctx);
++            if (has_filter && !(filter_exact ? name == filter_pattern : glob_match(name, filter_pattern)))
++                return false;
++            // Overlapping globs and repeated names must not apply a property twice.
++            if (selected.insert(cell->name).second)
++                tgt_cells.push_back(cell);
++            return true;
++        };
++        // With no positional pattern, -filter selects from all cells. With one, it narrows that selection.
++        const auto patterns =
++                target_word.empty() ? std::vector<std::string>{"*"} : tcl_words(strip_quotes(target_word));
++        for (const auto &word : patterns) {
++            const std::string pattern = strip_quotes(word);
++            bool matched = false;
++            if (pattern.find_first_of("*?") != std::string::npos) {
++                for (auto &cell : ctx->cells)
++                    if (glob_match(cell.first.str(ctx), pattern))
++                        matched |= add_cell(cell.second.get());
+             } else {
+-                // A board-level XDC legitimately constrains every pin of the
+-                // board while a design uses a subset, so a miss is not an error:
+-                // stay silent like other arches do, and itemise only in verbose
+-                // mode.  (Port of nextpnr-xilinx 3da43687/555d326c.)
++                IdString cellname = ctx->id(pattern);
++                if (!ctx->cells.count(cellname)) {
++                    std::string base = debus_zero(pattern);
++                    if (!base.empty())
++                        cellname = ctx->id(base);
++                }
++                if (ctx->cells.count(cellname))
++                    matched = add_cell(ctx->cells.at(cellname).get());
++            }
++            if (!matched) {
++                // A board XDC normally includes ports absent from this design. Keep misses nonfatal.
+                 missing_targets++;
+                 if (ctx->verbose)
+-                    log_info("%s: no cell named '%s' (on line %d) - this target is ignored\n", split.front().c_str(),
+-                             cellname.c_str(ctx), lineno);
++                    log_info("%s: no cells matched '%s' (on line %d) - this target is ignored\n", split.front().c_str(),
++                             pattern.c_str(), lineno);
+             }
+         }
+         return tgt_cells;
+@@ -540,30 +594,6 @@ void XilinxImpl::parse_xdc(const std::string &filename)
+             // -filter {NAME =~ <glob>} or {NAME == <name>}. get_pins and get_nets are not taken: the tag relaxes
+             // every input of a cell, and Vivado does not apply a net in -to.
+             //  (Port of nextpnr-xilinx 813bb715.)
+-            auto glob_match = [](const std::string &name, const std::string &pat) {
+-                // simple '*' wildcard match
+-                size_t n = 0, p = 0, star = std::string::npos, mark = 0;
+-                while (n < name.size()) {
+-                    bool pattern_remaining = p < pat.size();
+-                    bool pattern_char_matches = pattern_remaining && (pat[p] == name[n] || pat[p] == '?');
+-                    bool pattern_at_star = pattern_remaining && pat[p] == '*';
+-                    bool can_backtrack_to_star = star != std::string::npos;
+-                    if (pattern_char_matches) {
+-                        ++n;
+-                        ++p;
+-                    } else if (pattern_at_star) {
+-                        star = p++;
+-                        mark = n;
+-                    } else if (can_backtrack_to_star) {
+-                        p = star + 1;
+-                        n = ++mark;
+-                    } else
+-                        return false;
+-                }
+-                while (p < pat.size() && pat[p] == '*')
+-                    ++p;
+-                return p == pat.size();
+-            };
+             // The cells a name or glob selects; an exact name (NAME ==) is never a glob
+             auto add_matches = [&](const std::string &pattern, const bool is_exact, std::vector<CellInfo *> &cells) {
+                 const bool is_glob = !is_exact && pattern.find_first_of("*?") != std::string::npos;
+-- 
+2.56.1
+

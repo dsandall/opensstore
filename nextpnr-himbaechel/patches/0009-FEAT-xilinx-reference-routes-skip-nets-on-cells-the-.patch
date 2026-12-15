@@ -1,0 +1,71 @@
+From 74def7a663806566923222060d27827c38f1cbc8 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 17:32:45 -0800
+Subject: [PATCH 9/9] FEAT: xilinx: reference routes skip nets on cells the
+ placer moved
+
+Under -o preplaced-drop-illegal a pinned cell can end up elsewhere; its
+reference routes end where it no longer is (gen_pipeline: a gen net into
+the flip-flop the placer had to move could not be completed). Such nets
+are left to the router and counted on their own log line.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/xilinx.cc | 27 ++++++++++++++++++++++++++-
+ 1 file changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index 0fc23c2b..c677c750 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -1693,7 +1693,10 @@ void XilinxImpl::apply_prerouted()
+         else if (st != "locked")
+             log_error("-o prerouted-strength wants locked or strong, not '%s'\n", st.c_str());
+     }
+-    int bound_nets = 0, missing = 0, collided = 0, pruned = 0;
++    int bound_nets = 0, missing = 0, collided = 0, pruned = 0, moved = 0;
++    const bool drop_moved = args.options.count("preplaced-drop-illegal") &&
++                            args.options.at("preplaced-drop-illegal").as<std::string>() != "0" &&
++                            args.options.at("preplaced-drop-illegal").as<std::string>() != "off";
+     std::string line;
+     while (std::getline(in, line)) {
+         auto tab = line.find('\t');
+@@ -1711,6 +1714,26 @@ void XilinxImpl::apply_prerouted()
+             continue;
+         }
+         NetInfo *ni = found;
++        // Under -o preplaced-drop-illegal the placer may have moved a pinned cell (it is not on the bel the
++        // preplaced file gave it): a reference route to or from it ends where the cell no longer is, so the net
++        // is left to the router.
++        auto cell_was_moved = [&](const CellInfo *ci) {
++            if (ci == nullptr)
++                return false;
++            auto pinned = user_bels.find(ci->name);
++            const bool cell_was_pinned = pinned != user_bels.end();
++            if (!cell_was_pinned)
++                return false;
++            const std::string at = ci->bel != BelId() ? ctx->getBelName(ci->bel).str(ctx) : std::string();
++            return at != pinned->second.second;
++        };
++        bool net_has_a_moved_cell = drop_moved && cell_was_moved(ni->driver.cell);
++        for (auto &usr : ni->users)
++            net_has_a_moved_cell |= drop_moved && cell_was_moved(usr.cell);
++        if (net_has_a_moved_cell) {
++            moved++;
++            continue;
++        }
+         std::vector<std::pair<WireId, PipId>> previous;   // the route this replaces, if any
+         const bool route_clocks_got_here_first = !ni->wires.empty();
+         if (route_clocks_got_here_first) {
+@@ -1848,6 +1871,8 @@ void XilinxImpl::apply_prerouted()
+     log_info("Pre-routed: %d net(s) given their reference route (%d dangling wire(s) pruned), %d not in this design, "
+              "%d collided and left to the router.\n",
+              bound_nets, pruned, missing, collided);
++    if (moved != 0)
++        log_info("Pre-routed: %d net(s) with a pin on a cell the placer moved left to the router.\n", moved);
+ }
+ 
+ // The top-level port a clock net comes from, through clock buffers and IOB
+-- 
+2.56.1
+

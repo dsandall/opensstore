@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "FLOORPLAN-VARIATION STUDY (docs/62): wide-and-short aspect (clb X2-37 x Y0-22, the bottom band spanning nearly the full die width). Same design, very different aspect ratio vs the tall baseline/v_left -> isolates aspect-ratio sensitivity. Ample area (~828 CLB tiles), expect PASS.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": { "x0": 10, "x1": 90, "y1": 155 },
+      "vivado_clb": { "x0": 2, "x1": 37, "y0": 0, "y1": 22 },
+      "vivado_int": { "x0": 2, "x1": 37, "y0": 0, "y1": 22 },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": { "x0": 10, "x1": 90, "y0": 133, "y1": 138 },
+        "vivado_clb": { "x0": 2, "x1": 37, "y0": 17, "y1": 22 }
+      }
+    }
+  }
+}

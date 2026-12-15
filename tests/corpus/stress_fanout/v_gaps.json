@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "gen_regions": {
+    "source": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 19,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 19,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink0": {
+      "nextpnr_grid": {
+        "x0": 23,
+        "x1": 32,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 23,
+          "x1": 32,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink1": {
+      "nextpnr_grid": {
+        "x0": 36,
+        "x1": 45,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 36,
+          "x1": 45,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink2": {
+      "nextpnr_grid": {
+        "x0": 49,
+        "x1": 58,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 49,
+          "x1": 58,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink3": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 71,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 71,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink4": {
+      "nextpnr_grid": {
+        "x0": 75,
+        "x1": 84,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 75,
+          "x1": 84,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink5": {
+      "nextpnr_grid": {
+        "x0": 88,
+        "x1": 101,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 88,
+          "x1": 101,
+          "y0": 8,
+          "y1": 48
+        },
+        "edge": "top"
+      }
+    },
+    "sink6": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 19,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 19,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    },
+    "sink7": {
+      "nextpnr_grid": {
+        "x0": 23,
+        "x1": 32,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 23,
+          "x1": 32,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    },
+    "sink9": {
+      "nextpnr_grid": {
+        "x0": 49,
+        "x1": 58,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 49,
+          "x1": 58,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    },
+    "sink10": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 71,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 71,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    },
+    "sink11": {
+      "nextpnr_grid": {
+        "x0": 75,
+        "x1": 84,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 75,
+          "x1": 84,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    },
+    "sink8": {
+      "nextpnr_grid": {
+        "x0": 88,
+        "x1": 101,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 88,
+          "x1": 101,
+          "y0": 78,
+          "y1": 118
+        },
+        "edge": "top"
+      }
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "_expect": "stress",
+  "gen_regions": {
+    "source0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 39,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 39,
+          "y0": 8,
+          "y1": 48
+        }
+      }
+    },
+    "sink0": {
+      "nextpnr_grid": {
+        "x0": 41,
+        "x1": 70,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 41,
+          "x1": 70,
+          "y0": 8,
+          "y1": 48
+        }
+      }
+    },
+    "source1": {
+      "nextpnr_grid": {
+        "x0": 72,
+        "x1": 103,
+        "y0": 8,
+        "y1": 75
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 72,
+          "x1": 103,
+          "y0": 8,
+          "y1": 48
+        }
+      }
+    },
+    "sink1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 39,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 39,
+          "y0": 78,
+          "y1": 118
+        }
+      }
+    },
+    "source2": {
+      "nextpnr_grid": {
+        "x0": 41,
+        "x1": 70,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 41,
+          "x1": 70,
+          "y0": 78,
+          "y1": 118
+        }
+      }
+    },
+    "sink2": {
+      "nextpnr_grid": {
+        "x0": 72,
+        "x1": 103,
+        "y0": 78,
+        "y1": 154
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "nextpnr_grid": {
+          "x0": 72,
+          "x1": 103,
+          "y0": 78,
+          "y1": 118
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "comment": "Gap-2 drill-down (docs/149): identical to v_gap6_short except genB's left edge moves west to x77 \u2014 the inter-region gap is x75..x76 = 2 grid units, DELIBERATELY below the docs/142 >=5-unit reuse rule to measure the gap-space drain onset (cross-gen shared-node collision class) instead of taking the rule on faith. genA capacity unchanged (150); genB grows: 9 CLB cols {79,81,84,90,91,97,100,101,104} * 25 = 225.",
+  "_expect": "fail",
+  "gen_regions": {
+    "genA": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 74,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 74,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "right"
+      }
+    },
+    "genB": {
+      "nextpnr_grid": {
+        "x0": 77,
+        "x1": 104,
+        "y0": 131,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 77,
+          "x1": 104,
+          "y0": 131,
+          "y1": 155
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

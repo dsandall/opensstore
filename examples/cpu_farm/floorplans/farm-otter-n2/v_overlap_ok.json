@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "PASS (relabeled from x_overlap, HIL-PASS): core0 region grid_x 10..79 (BRAM cols 19+75) and core1 grid_x 56..104 (cols 75+95) OVERLAP geometrically on column 75, yet each gen's INDEPENDENT placement chose disjoint BELs (core0->col 19, core1->cols 75+95), so no BEL collision and the bind succeeds. The bind invariant is BEL-disjoint, NOT region-disjoint: overlapping regions are tolerated as long as the frozen gen placements don't claim the same sites. For the genuine non-disjoint-placement FAIL see x_same_region.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 79,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 31,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 79,
+          "y0": 53,
+          "y1": 55
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 31,
+          "y0": 100,
+          "y1": 102
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 41,
+        "y0": 0,
+        "y1": 45
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 107,
+          "y1": 109
+        },
+        "vivado_clb": {
+          "x0": 22,
+          "x1": 41,
+          "y0": 46,
+          "y1": 48
+        }
+      }
+    }
+  }
+}

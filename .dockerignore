@@ -1,0 +1,16 @@
+# The build-nextpnr stage COPYs nextpnr-xilinx/ (the opensstore fork) into the image
+# build. Keep the context lean: drop the host-built artifacts and git metadata; the
+# source + the fork's own checked-out submodules (incl. xilinx/external/prjxray-db)
+# are what the in-image build needs.
+nextpnr-xilinx/build
+nextpnr-xilinx/build-fuzzy
+nextpnr-xilinx/.git
+**/.git
+# host build outputs and caches
+target
+**/__pycache__
+**/.sstore
+build
+# prjxray-db and the chipdbs come from shortshift-base; the nextpnr build needs neither
+nextpnr-xilinx/xilinx/external/prjxray-db
+nextpnr-xilinx/tests

@@ -1,0 +1,368 @@
+From 8811171a3e759277d863560db2bcb11af9995312 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Tue, 1 Dec 2026 15:05:07 -0800
+Subject: [PATCH] FIX: xilinx: reject MMCM sites whose used outputs cannot
+ reach fabric
+
+MMCME2_ADV sites are now rejected when a used non-clock output (LOCKED,
+DO, DRDY, ...) has no path through the chipdb routing graph into general
+interconnect. Reachability is computed once at init from the routing
+graph; no site coordinates or depth cutoffs.
+
+The check runs in dedicated-routing preplacement, including GT BUFH
+relocation, and in placer legality (isBelLocationValid). Four gtests
+cover it. PLLE2_ADV is not covered yet.
+
+On the xc7k480t all 8 MMCM sites have LOCKED reaching fabric, so the
+guard changes no placement there; init takes about 3 s longer.
+
+Written by an AI agent (Codex), reviewed and tested by an AI agent
+(Claude Code), supervised by Dylan Sandall.
+---
+ himbaechel/uarch/xilinx/pack.h             |   4 +-
+ himbaechel/uarch/xilinx/pack_clocking.cc   |  81 ++++++++++++-
+ himbaechel/uarch/xilinx/tests/pack_test.cc | 134 +++++++++++++++++++++
+ himbaechel/uarch/xilinx/xilinx.cc          |   1 +
+ himbaechel/uarch/xilinx/xilinx.h           |   7 ++
+ himbaechel/uarch/xilinx/xilinx_place.cc    |   6 +
+ 6 files changed, 225 insertions(+), 8 deletions(-)
+
+diff --git a/himbaechel/uarch/xilinx/pack.h b/himbaechel/uarch/xilinx/pack.h
+index c65e5193..0f3b0f15 100644
+--- a/himbaechel/uarch/xilinx/pack.h
++++ b/himbaechel/uarch/xilinx/pack.h
+@@ -163,8 +163,8 @@ struct XilinxPacker
+     CellInfo *create_iobuf(CellInfo *npnr_io, IdString &top_port);
+ 
+     // Clocking
+-    BelId find_bel_with_short_route(WireId source, IdString beltype, IdString belpin);
+-    BelId find_bel_upstream(WireId sink, IdString beltype, IdString belpin);
++    BelId find_bel_with_short_route(WireId source, IdString beltype, IdString belpin, const CellInfo *cell = nullptr);
++    BelId find_bel_upstream(WireId sink, IdString beltype, IdString belpin, const CellInfo *cell = nullptr);
+     bool try_preplace(CellInfo *cell, IdString port);
+     void preplace_unique(CellInfo *cell);
+     void generate_constraints();
+diff --git a/himbaechel/uarch/xilinx/pack_clocking.cc b/himbaechel/uarch/xilinx/pack_clocking.cc
+index a1f93a71..dba60ffc 100644
+--- a/himbaechel/uarch/xilinx/pack_clocking.cc
++++ b/himbaechel/uarch/xilinx/pack_clocking.cc
+@@ -36,9 +36,76 @@
+ 
+ NEXTPNR_NAMESPACE_BEGIN
+ 
++// Stop at general interconnect, not merely at a site-exit wire. A site may
++// expose an output pin without providing a path from it into the fabric.
++bool XilinxImpl::wire_reaches_fabric(WireId source) const
++{
++    if (source == WireId())
++        return false;
++    pool<WireId> visited;
++    std::queue<WireId> visit;
++    visited.insert(source);
++    visit.push(source);
++    while (!visit.empty()) {
++        WireId wire = visit.front();
++        visit.pop();
++        if (ctx->getWireType(wire).in(id_NODE_SINGLE, id_NODE_DOUBLE, id_NODE_HQUAD, id_NODE_VQUAD, id_NODE_HLONG,
++                                      id_NODE_VLONG, id_SINGLE, id_DOUBLE, id_HQUAD, id_VQUAD, id_HLONG, id_VLONG,
++                                      id_VLONG12, id_BENTQUAD))
++            return true;
++        // Do not use checkPipAvail here: it includes transient site/occupancy
++        // rules. This cache describes the chipdb, not a particular placement.
++        for (PipId pip : ctx->getPipsDownhill(wire)) {
++            WireId dst = ctx->getPipDstWire(pip);
++            if (visited.insert(dst).second)
++                visit.push(dst);
++        }
++    }
++    return false;
++}
++
++namespace {
++bool mmcm_fabric_output(IdString pin, Context *ctx)
++{
++    const std::string &name = pin.str(ctx);
++    // Clock and feedback outputs use the dedicated clock network instead.
++    return !boost::starts_with(name, "CLKOUT") && !boost::starts_with(name, "CLKFBOUT");
++}
++} // namespace
++
++void XilinxImpl::init_mmcm_fabric_outputs()
++{
++    mmcm_fabric_outputs.clear();
++    for (BelId bel : ctx->getBels()) {
++        if (ctx->getBelType(bel) != id_MMCME2_ADV_MMCME2_ADV)
++            continue;
++        auto &outputs = mmcm_fabric_outputs[bel];
++        for (IdString pin : ctx->getBelPins(bel))
++            if (ctx->getBelPinType(bel, pin) == PORT_OUT && mmcm_fabric_output(pin, ctx) &&
++                wire_reaches_fabric(ctx->getBelPinWire(bel, pin)))
++                outputs.insert(pin);
++    }
++}
++
++bool XilinxImpl::mmcm_outputs_valid(const CellInfo *cell, BelId bel) const
++{
++    if (cell == nullptr || cell->type != id_MMCME2_ADV_MMCME2_ADV)
++        return true;
++    const auto found = mmcm_fabric_outputs.find(bel);
++    for (const auto &port : cell->ports) {
++        const NetInfo *net = port.second.net;
++        if (port.second.type != PORT_OUT || net == nullptr || net->users.empty() ||
++            !mmcm_fabric_output(port.first, ctx))
++            continue;
++        if (found == mmcm_fabric_outputs.end() || !found->second.count(port.first))
++            return false;
++    }
++    return true;
++}
++
+ // find_bel_with_short_route() the other way: a free bel whose belpin reaches the
+ // sink wire through the clock network, nearest first.
+-BelId XilinxPacker::find_bel_upstream(WireId sink, IdString beltype, IdString belpin)
++BelId XilinxPacker::find_bel_upstream(WireId sink, IdString beltype, IdString belpin, const CellInfo *cell)
+ {
+     if (sink == WireId())
+         return BelId();
+@@ -50,7 +117,8 @@ BelId XilinxPacker::find_bel_upstream(WireId sink, IdString beltype, IdString be
+         WireId cursor = visit.front();
+         visit.pop();
+         for (auto bp : ctx->getWireBelPins(cursor))
+-            if (bp.pin == belpin && ctx->getBelType(bp.bel) == beltype && ctx->checkBelAvail(bp.bel))
++            if (bp.pin == belpin && ctx->getBelType(bp.bel) == beltype && ctx->checkBelAvail(bp.bel) &&
++                uarch->mmcm_outputs_valid(cell, bp.bel))
+                 return bp.bel;
+         for (auto pip : ctx->getPipsUphill(cursor)) {
+             WireId src = ctx->getPipSrcWire(pip);
+@@ -73,7 +141,7 @@ BelId XilinxPacker::find_bel_upstream(WireId sink, IdString beltype, IdString be
+     return BelId();
+ }
+ 
+-BelId XilinxPacker::find_bel_with_short_route(WireId source, IdString beltype, IdString belpin)
++BelId XilinxPacker::find_bel_with_short_route(WireId source, IdString beltype, IdString belpin, const CellInfo *cell)
+ {
+     if (source == WireId())
+         return BelId();
+@@ -85,7 +153,8 @@ BelId XilinxPacker::find_bel_with_short_route(WireId source, IdString beltype, I
+         WireId cursor = visit.front();
+         visit.pop();
+         for (auto bp : ctx->getWireBelPins(cursor))
+-            if (bp.pin == belpin && ctx->getBelType(bp.bel) == beltype && ctx->checkBelAvail(bp.bel))
++            if (bp.pin == belpin && ctx->getBelType(bp.bel) == beltype && ctx->checkBelAvail(bp.bel) &&
++                uarch->mmcm_outputs_valid(cell, bp.bel))
+                 return bp.bel;
+         for (auto pip : ctx->getPipsDownhill(cursor)) {
+             WireId dst = ctx->getPipDstWire(pip);
+@@ -127,7 +196,7 @@ bool XilinxPacker::try_preplace(CellInfo *cell, IdString port)
+     WireId drv_wire = ctx->getBelPinWire(drv_bel, n->driver.port);
+     if (drv_wire == WireId())
+         return false;
+-    BelId tgt = find_bel_with_short_route(drv_wire, cell->type, port);
++    BelId tgt = find_bel_with_short_route(drv_wire, cell->type, port, cell);
+     if (tgt != BelId()) {
+         ctx->bindBel(tgt, cell, STRENGTH_LOCKED);
+         log_info("    Constrained %s '%s' to bel '%s' based on dedicated routing\n", cell->type.c_str(ctx),
+@@ -698,7 +767,7 @@ void XC7Packer::constrain_gt_bufhs()
+         BelId old_cmt = drv->bel;
+         if (old_cmt != BelId())
+             ctx->unbindBel(old_cmt);
+-        BelId cmt = find_bel_upstream(ctx->getBelPinWire(bufh, id_I), drv->type, i->driver.port);
++        BelId cmt = find_bel_upstream(ctx->getBelPinWire(bufh, id_I), drv->type, i->driver.port, drv);
+         if (cmt == BelId()) {
+             if (old_cmt != BelId())
+                 ctx->bindBel(old_cmt, drv, STRENGTH_LOCKED);
+diff --git a/himbaechel/uarch/xilinx/tests/pack_test.cc b/himbaechel/uarch/xilinx/tests/pack_test.cc
+index 14858743..43b06385 100644
+--- a/himbaechel/uarch/xilinx/tests/pack_test.cc
++++ b/himbaechel/uarch/xilinx/tests/pack_test.cc
+@@ -149,6 +149,140 @@ TEST_F(XilinxPackTest, pack_cfg_bscane2_duplicate_chain_is_an_error)
+     EXPECT_EQ(xil->get_site_name(xil->get_bel_site(placed->bel)), ctx->id("BSCAN_X0Y1"));
+ }
+ 
++// No placement or routing: exercise the graph and the two MMCM legality callers.
++TEST_F(XilinxPackTest, mmcm_output_fabric_reach)
++{
++    EXPECT_FALSE(xil->wire_reaches_fabric(WireId()));
++    int count = 0;
++    for (BelId bel : ctx->getBels()) {
++        if (ctx->getBelType(bel) != id_MMCME2_ADV_MMCME2_ADV)
++            continue;
++        ++count;
++        WireId locked = ctx->getBelPinWire(bel, ctx->id("LOCKED"));
++        ASSERT_NE(locked, WireId());
++        EXPECT_TRUE(xil->wire_reaches_fabric(locked));
++        EXPECT_TRUE(xil->mmcm_fabric_outputs.at(bel).count(ctx->id("LOCKED")));
++        // An input pin is a dead end in the downhill graph. Looking uphill
++        // instead would incorrectly find the clock network and the fabric.
++        EXPECT_FALSE(xil->wire_reaches_fabric(ctx->getBelPinWire(bel, id_CLKIN1)));
++    }
++    EXPECT_GT(count, 0);
++}
++
++TEST_F(XilinxPackTest, mmcm_only_requires_used_fabric_outputs)
++{
++    BelId bel;
++    for (BelId candidate : ctx->getBels())
++        if (ctx->getBelType(candidate) == id_MMCME2_ADV_MMCME2_ADV) {
++            bel = candidate;
++            break;
++        }
++    ASSERT_NE(bel, BelId());
++    CellInfo *mmcm = ctx->createCell(ctx->id("mmcm"), id_MMCME2_ADV_MMCME2_ADV);
++    mmcm->addOutput(ctx->id("LOCKED"));
++    mmcm->addOutput(ctx->id("CLKFBOUT"));
++    NetInfo *locked = ctx->createNet(ctx->id("locked"));
++    mmcm->connectPort(ctx->id("LOCKED"), locked);
++    NetInfo *feedback = ctx->createNet(ctx->id("feedback"));
++    mmcm->connectPort(ctx->id("CLKFBOUT"), feedback);
++    mmcm->addInput(id_CLKFBIN);
++    mmcm->connectPort(id_CLKFBIN, feedback);
++
++    // Model a chipdb site with no LOCKED escape. The dedicated feedback loop
++    // must not require fabric, nor must a connected output with no users.
++    xil->mmcm_fabric_outputs.at(bel).erase(ctx->id("LOCKED"));
++    EXPECT_TRUE(xil->mmcm_outputs_valid(mmcm, bel));
++    CellInfo *sink = ctx->createCell(ctx->id("sink"), id_SLICE_FFX);
++    sink->addInput(id_D);
++    sink->connectPort(id_D, locked);
++    EXPECT_FALSE(xil->mmcm_outputs_valid(mmcm, bel));
++    xil->mmcm_fabric_outputs.at(bel).insert(ctx->id("LOCKED"));
++    EXPECT_TRUE(xil->mmcm_outputs_valid(mmcm, bel));
++
++    // A used output missing from the chipdb is also rejected, not silently
++    // ignored because it wasn't among the enumerated BEL pins.
++    IdString missing = ctx->id("MISSING_OUTPUT");
++    mmcm->addOutput(missing);
++    NetInfo *missing_net = ctx->createNet(ctx->id("missing_net"));
++    mmcm->connectPort(missing, missing_net);
++    sink->addInput(id_CE);
++    sink->connectPort(id_CE, missing_net);
++    EXPECT_FALSE(xil->mmcm_outputs_valid(mmcm, bel));
++}
++
++TEST_F(XilinxPackTest, mmcm_output_constraint_applies_to_preplacement_and_placer)
++{
++    BelId bel;
++    for (BelId candidate : ctx->getBels())
++        if (ctx->getBelType(candidate) == id_MMCME2_ADV_MMCME2_ADV) {
++            bel = candidate;
++            break;
++        }
++    ASSERT_NE(bel, BelId());
++    CellInfo *mmcm = ctx->createCell(ctx->id("mmcm"), id_MMCME2_ADV_MMCME2_ADV);
++    mmcm->addOutput(ctx->id("LOCKED"));
++    NetInfo *locked = ctx->createNet(ctx->id("locked"));
++    mmcm->connectPort(ctx->id("LOCKED"), locked);
++    CellInfo *sink = ctx->createCell(ctx->id("sink"), id_SLICE_FFX);
++    sink->addInput(id_D);
++    sink->connectPort(id_D, locked);
++    XC7Packer p(ctx, xil);
++    WireId input = ctx->getBelPinWire(bel, id_CLKIN1);
++    ASSERT_NE(input, WireId());
++    EXPECT_EQ(p.find_bel_with_short_route(input, mmcm->type, id_CLKIN1, mmcm), bel);
++    EXPECT_EQ(p.find_bel_upstream(input, mmcm->type, id_CLKIN1, mmcm), bel);
++
++    // Both dedicated searches must skip the site, including searches from
++    // a downstream clock buffer used when relocating a GT's MMCM.
++    xil->mmcm_fabric_outputs.at(bel).erase(ctx->id("LOCKED"));
++    EXPECT_NE(p.find_bel_with_short_route(input, mmcm->type, id_CLKIN1, mmcm), bel);
++    EXPECT_NE(p.find_bel_upstream(input, mmcm->type, id_CLKIN1, mmcm), bel);
++    ctx->bindBel(bel, mmcm, STRENGTH_USER);
++    EXPECT_FALSE(ctx->isBelLocationValid(bel));
++    xil->mmcm_fabric_outputs.at(bel).insert(ctx->id("LOCKED"));
++    EXPECT_TRUE(ctx->isBelLocationValid(bel));
++    sink->disconnectPort(id_D);
++    xil->mmcm_fabric_outputs.at(bel).erase(ctx->id("LOCKED"));
++    EXPECT_TRUE(ctx->isBelLocationValid(bel));
++    ctx->unbindBel(bel);
++    EXPECT_TRUE(ctx->isBelLocationValid(bel));
++}
++
++TEST_F(XilinxPackTest, mmcm_try_preplace_skips_sites_without_used_output_reach)
++{
++    BelId bufg;
++    for (BelId candidate : ctx->getBels())
++        if (ctx->getBelType(candidate) == id_BUFGCTRL) {
++            bufg = candidate;
++            break;
++        }
++    ASSERT_NE(bufg, BelId());
++    CellInfo *driver = ctx->createCell(ctx->id("driver"), id_BUFGCTRL);
++    driver->addOutput(id_O);
++    NetInfo *ref = ctx->createNet(ctx->id("ref"));
++    driver->connectPort(id_O, ref);
++    ctx->bindBel(bufg, driver, STRENGTH_USER);
++    CellInfo *mmcm = ctx->createCell(ctx->id("mmcm"), id_MMCME2_ADV_MMCME2_ADV);
++    mmcm->addInput(id_CLKIN1);
++    mmcm->connectPort(id_CLKIN1, ref);
++    mmcm->addOutput(ctx->id("LOCKED"));
++    NetInfo *locked = ctx->createNet(ctx->id("locked"));
++    mmcm->connectPort(ctx->id("LOCKED"), locked);
++    CellInfo *sink = ctx->createCell(ctx->id("sink"), id_SLICE_FFX);
++    sink->addInput(id_D);
++    sink->connectPort(id_D, locked);
++    XC7Packer p(ctx, xil);
++    auto reachable = xil->mmcm_fabric_outputs;
++    for (auto &site : xil->mmcm_fabric_outputs)
++        site.second.erase(ctx->id("LOCKED"));
++    EXPECT_FALSE(p.try_preplace(mmcm, id_CLKIN1));
++    EXPECT_EQ(mmcm->bel, BelId());
++    xil->mmcm_fabric_outputs = reachable;
++    EXPECT_TRUE(p.try_preplace(mmcm, id_CLKIN1));
++    ASSERT_NE(mmcm->bel, BelId());
++    EXPECT_TRUE(ctx->isBelLocationValid(mmcm->bel));
++}
++
+ TEST_F(XilinxPackTest, clocking_bufh_bufhce)
+ {
+     // BUFH and BUFHCE pack to BUFHCE_BUFHCE with CE tied active (WP3.2)
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index 14e5c01b..b773875e 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -325,6 +325,7 @@ void XilinxImpl::init(Context *ctx)
+     init_part_resources();
+     init_pr_window();
+     init_pip_avail_tables();
++    init_mmcm_fabric_outputs();
+ }
+ 
+ void XilinxImpl::init_pip_avail_tables()
+diff --git a/himbaechel/uarch/xilinx/xilinx.h b/himbaechel/uarch/xilinx/xilinx.h
+index 1ead7d28..a398696e 100644
+--- a/himbaechel/uarch/xilinx/xilinx.h
++++ b/himbaechel/uarch/xilinx/xilinx.h
+@@ -167,6 +167,13 @@ struct XilinxImpl : HimbaechelAPI
+     void update_bram_bel(BelId bel, CellInfo *cell);
+ 
+     bool isBelLocationValid(BelId bel, bool explain_invalid = false) const override;
++    // Structural reachability only: independent of placement and routing occupancy.
++    bool wire_reaches_fabric(WireId source) const;
++    void init_mmcm_fabric_outputs();
++    bool mmcm_outputs_valid(const CellInfo *cell, BelId bel) const;
++    // Built at init, then read-only (including during parallel placement).
++    dict<BelId, pool<IdString>> mmcm_fabric_outputs;
++
+     bool getCellDelay(const CellInfo *cell, IdString fromPort, IdString toPort, DelayQuad &delay) const override;
+     bool xc7_logic_tile_valid(IdString tileType, const LogicTileStatus &lts) const;
+     void explain_invalid_logic_tile(BelId bel) const;
+diff --git a/himbaechel/uarch/xilinx/xilinx_place.cc b/himbaechel/uarch/xilinx/xilinx_place.cc
+index 372fd71a..b2eb50bb 100644
+--- a/himbaechel/uarch/xilinx/xilinx_place.cc
++++ b/himbaechel/uarch/xilinx/xilinx_place.cc
+@@ -738,6 +738,12 @@ void XilinxImpl::explain_invalid_logic_tile(BelId bel) const
+ 
+ bool XilinxImpl::isBelLocationValid(BelId bel, bool explain_invalid) const
+ {
++    if (!mmcm_outputs_valid(ctx->getBoundBelCell(bel), bel)) {
++        if (explain_invalid)
++            log_info("MMCM '%s' at '%s' has a used output without fabric connectivity.\n",
++                     ctx->nameOf(ctx->getBoundBelCell(bel)), ctx->nameOfBel(bel));
++        return false;
++    }
+     if (prw_active) {
+         // a window cell outside the window, or any other cell inside it
+         const CellInfo *ci = ctx->getBoundBelCell(bel);
+-- 
+2.56.1
+

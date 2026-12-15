@@ -1,0 +1,22 @@
+# shortshift project config — cpu_farm, the ONE parameterized CPU example.
+# [design] + [params]: the design is GENERATED — gen_farm.py --prepare owns
+# the config-stamp cleanup, emits the plan/RTL/floorplan, builds the firmware image (the
+# firmware sub-make stays a build tool), and writes build/prepared.toml with the resolved
+# plan/sources/data that the launcher overlays onto this declaration.
+#   ss build --toolchain opensstore                        # farm-otter-n4 (defaults)
+#   ss build --toolchain opensstore --param n=2            # farm-otter-n2 (parity)
+#   ss build --toolchain opensstore --param profile=socket --param core=hazard3
+[toolchain]
+name = "opensstore"
+
+[design]
+top = "farm_top"
+sources = []            # supplied by prepare (build/prepared.toml) — config-dependent
+xdc = "basys3.xdc"
+prepare = "python3 gen_farm.py --prepare"
+
+[params]
+core = { default = "otter", choices = ["otter", "hazard3", "otter-w13"] }
+n = { default = "4" }
+# profile=socket moved to examples/cpu_socket — cpu_farm is
+# the SCALING example (core x N); the swap-socket SoC is its own example.

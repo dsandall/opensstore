@@ -1,0 +1,14 @@
+# shortshift project config — generated from split_flow.json for vault breadth
+# (2026-07-21).
+[toolchain]
+name = "opensstore"
+
+[design]
+top = "seam_drain_top"
+sources = [
+  "seam_drain_top.v",
+  "genA.v",
+  "genB.v",
+]
+xdc = "basys3.xdc"
+plan = "split_flow.json"

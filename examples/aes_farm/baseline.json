@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "aes_farm N=2 parameterized generate-loop profile",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 32,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 11,
+        "y0": 0,
+        "y1": 69
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 11,
+        "y0": 0,
+        "y1": 69
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 23,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 32,
+          "y0": 86,
+          "y1": 155
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 11,
+          "y0": 0,
+          "y1": 69
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 51,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 19,
+        "x1": 41,
+        "y0": 0,
+        "y1": 69
+      },
+      "vivado_int": {
+        "x0": 19,
+        "x1": 41,
+        "y0": 0,
+        "y1": 69
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 54,
+        "nextpnr_grid": {
+          "x0": 51,
+          "x1": 104,
+          "y0": 86,
+          "y1": 155
+        },
+        "vivado_clb": {
+          "x0": 19,
+          "x1": 41,
+          "y0": 0,
+          "y1": 69
+        }
+      }
+    }
+  }
+}

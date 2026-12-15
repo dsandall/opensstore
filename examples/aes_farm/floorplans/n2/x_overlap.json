@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "STUDY (docs/62): both gens floorplanned onto the SAME region (the right half X18-37). Each AES gen places+routes fine standalone (~53% util), but the bind locks BOTH frozen placements into one region -> they collide on shared SLICE BELs (>100% combined). The multi-gen-specific 'overlapping regions' failure: gens build, bind fails. Demonstrates why non-overlap is a hard floorplan requirement (docs/51 \u00a74).",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 50,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 50,
+          "x1": 90,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 18,
+          "x1": 37,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 50,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 50,
+          "x1": 90,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 18,
+          "x1": 37,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    }
+  }
+}

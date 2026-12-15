@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "PASS: swap the cores' regions -- core0 takes the RIGHT short 2-column region, core1 the LEFT tall single-column. Position/partition invariance check.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 41,
+        "y0": 0,
+        "y1": 45
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 107,
+          "y1": 109
+        },
+        "vivado_clb": {
+          "x0": 22,
+          "x1": 41,
+          "y0": 46,
+          "y1": 48
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 20,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 53,
+          "y1": 55
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 20,
+          "y0": 100,
+          "y1": 102
+        }
+      }
+    }
+  }
+}

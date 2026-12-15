@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "STUDY (docs/62): genA fine (baseline right half) but genB STARVED -- X2-7 x Y0-10 (66 CLB tiles) cannot host an AES core nor its boundary FFs. The 'one region too small' failure for the 2-gen case: genB gen build fails -> no bitstream.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 50,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 50,
+          "x1": 90,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 18,
+          "x1": 37,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 25,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 7,
+        "y0": 0,
+        "y1": 10
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 7,
+        "y0": 0,
+        "y1": 10
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 3,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 25,
+          "y0": 147,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 7,
+          "y0": 7,
+          "y1": 10
+        }
+      }
+    }
+  }
+}

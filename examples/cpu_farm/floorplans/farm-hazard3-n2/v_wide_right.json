@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_config": "farm-hazard3-n2",
+  "_expect": "pass",
+  "_note": "hazard3 n2 \u2014 core1 grown upward (y107->y90): vertical headroom probe",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y0": 56,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 49,
+          "y1": 51
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y0": 90,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 106,
+          "y1": 108
+        }
+      }
+    }
+  }
+}

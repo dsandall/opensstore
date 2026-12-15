@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "FAIL (gen-place-overflow): BOTH cores in tall single-BRAM-column regions -- core0=col 19 (left), core1=col 75 (center, region grid51..155 ~17 sites). Was INTENDED as an alternate BRAM-column split, but col 75's center region is too short -- the gen P&R overflows placing core1's 16 BRAM (same single-column-needs-a-taller-region wall as x_short_left). Relabeled pass->fail to keep the set honest; a working col-75 split needs a taller region.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 20,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 53,
+          "y1": 55
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 20,
+          "y0": 100,
+          "y1": 102
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 35,
+        "y0": 0,
+        "y1": 104
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 90,
+          "y0": 48,
+          "y1": 50
+        },
+        "vivado_clb": {
+          "x0": 22,
+          "x1": 35,
+          "y0": 105,
+          "y1": 107
+        }
+      }
+    }
+  }
+}

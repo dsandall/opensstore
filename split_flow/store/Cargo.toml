@@ -1,0 +1,33 @@
+[package]
+name = "sstore"
+version = "0.2.0"
+license = "MIT"
+edition = "2021"
+rust-version = "1.97"
+description = "shortshift gen store engine (spec/resolve/bind; memoizer, not a scheduler)"
+
+[[bin]]
+name = "sstore"
+path = "src/main.rs"
+
+[dependencies]
+# serde_json's default Map is BTreeMap (sorted keys) — we rely on that for canonical JSON,
+# so DO NOT enable its `preserve_order` feature (it would reorder the digest bytes).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# the shared fingerprint crate (shortshift crates/svelab): sv-elab elaboration + the
+# canonical hashing primitives, one implementation for sstore and the shortshift vault alike.
+# opensstore depends on shortshift, never the reverse.
+svelab = { git = "ssh://git@github.com/dsandall/shortshift_launcher.git", rev = "ba4d680f9a665c864d18cb1bd2d78e5e2f2a92de" }
+# the shared launcher↔engine wire contract (split_flow/opensstore-contract): runtime.toml +
+# the bind option point + bind_stats, one definition instead of two hand-synced copies.
+opensstore-contract = { path = "../opensstore-contract" }
+# runtime.toml is real TOML now (parsed via the shared contract type), not the sstore.toml
+# strict-subset parser in config.rs.
+toml = "1"
+clap = { version = "4", features = ["derive"] }
+duct = "1.1.1"
+
+[profile.release]
+opt-level = 2

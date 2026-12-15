@@ -1,0 +1,29 @@
+# openXC7/nextpnr snapshot, 2026-11-30. Data only; merge order is significant.
+# role ref commit (full SHA-1); no branch/PR head is fetched at recipe runtime.
+base main 389574c897ca6218a55e5ee2d11ab24866072e59
+source route-import 14afb11c7b8940bc3386112e20c251a0a4cf1bf2
+merge pr252-02b-placer-heap 306366360e6f030ef14073a6c8fb6f1c38ec2bfc
+merge pr252-03-pr-windows d2bb94cee1aeb9243c39cb2e9930477b52f45cdd
+merge pr252-04-timing-cal f3f828f6c4a8766e22c69b6c63844ff736555273
+merge pr252-05-router2-speedup 8423e90dcfc8dbea66b8de3fca559fc1291d7ef5
+merge pr252-06-router2-join 41864d6e729ec097a5dff927c011929aadb0bbfe
+merge pr252-11-physopt 11d3352d01fb1868010265b8ea9e0dc586c26071
+merge pr252-07-carry-link 8c0c1690013b270a41a7cb6145d82e3c60dd85f7
+merge pr252-09-carry-packing d3dc48b3d6ae548d1fdf79b2872717d2a871151d
+merge pr252-09b-lut-routethru-o6 2afbff1a3534e34c8782640989178a46e5a84908
+merge pr252-08-placement-import 532a9bb799b764d250e8ec2c88954809c2bd4be3
+merge pr252-10a-sparse-refine 48456997fc3ed484cf189e62d516809b84720878
+merge pr252-12-fasm2netlist ef7bc1bd9f289af8aebe18ba48f38ff195040847
+merge pr252-13-porting-docs 306c73215db9c88609db8edd9c7a38ce065f1d70
+merge pull/275 cc77ab219a6b433a3629adc2459fe3bb8467c266
+merge pull/276 cda45d1f8e4bf587471a512a141276cf518f6c8a
+merge pull/277 268226c684bf8b1e2aae4d93549be922f3a8781d
+# Applied with git am after the fixups (not on GitHub): Codex q40 XDC selector fix, dafc94fd on k480t-int 13b1393.
+am patches/xdc-selectors.patch f23ff9ac37b30d3889ab2838bde83c61de79bfa19ab8e518a7c9bab726dfcd2a
+# Codex q47 MMCM output-reach guard (himbaechel port of 0.8.2's mkpatch_mmcm_reach), from k480t-int 9c9f742; tested on xc7k480t 2026-12-01.
+am patches/mmcm-output-reach.patch fe7650979f37632fa5f67aa7d0b60410425f972c9ab3e23ffb5a8fa3faab5fa9
+# openXC7/nextpnr #280, merged upstream as 363d2edb: router2 mode-1 search stops when either queue empties (Codex q57 rank 1; PCIe fwd-0 stall).
+am patches/router2-mode1-termination.patch 09514c79ff0b1b37464f709edc0377d4d72668544273b16d80579c794e91d465
+# YosysHQ/nextpnr 68d0d07af (gatecat, 2026-08-27): himbaechel set_fast_pip_delays rebuilt drive/load tables on ENTERING fast mode;
+# after the router's fast phase they stayed stale, so post-route getPipDelay / timing reports carried phantom loads (LV exits 1.2 ns vs 130 ps).
+am patches/himbaechel-fast-pip-delays.patch 3c3d3414c53b2d607ffed360310fc3357b6e0859041215e2abcb6fb5f68483f1

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "gen_regions": {
+    "gen": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 24,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "nextpnr_grid": {
+          "x0": 23,
+          "x1": 24,
+          "y0": 143,
+          "y1": 155
+        }
+      }
+    }
+  }
+}

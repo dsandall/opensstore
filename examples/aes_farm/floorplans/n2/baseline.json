@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_note": "STUDY baseline (docs/62): as-shipped side-by-side split, genA right (X18-37) genB left (X2-17), full height.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 50,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 18,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 50,
+          "x1": 90,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 18,
+          "x1": 37,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 49,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 17,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 17,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 49,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 17,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    }
+  },
+  "_expect": "pass"
+}

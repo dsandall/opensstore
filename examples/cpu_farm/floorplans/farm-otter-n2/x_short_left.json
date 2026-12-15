@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "FAIL (expected): core0 boundary at the BOTTOM (clb 46-48) -> region grid108..155 sees only ~10 of column 19's 30 RAMB36 sites (<16) -> KI-2 gen-bram-unavailable. The single-column-needs-a-tall-region failure (docs/64).",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 20,
+        "y0": 0,
+        "y1": 45
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 107,
+          "y1": 109
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 20,
+          "y0": 46,
+          "y1": 48
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 41,
+        "y0": 0,
+        "y1": 45
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 107,
+          "y1": 109
+        },
+        "vivado_clb": {
+          "x0": 22,
+          "x1": 41,
+          "y0": 46,
+          "y1": 48
+        }
+      }
+    }
+  }
+}

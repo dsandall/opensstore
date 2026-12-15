@@ -1,0 +1,15 @@
+[package]
+name = "opensstore-contract"
+version = "0.1.0"
+license = "MIT"
+edition = "2021"
+description = "The opensstore launcher↔engine wire contract: runtime.toml + the bind option point + bind_stats + the pure key derivations over them. Types + serde + pure functions ONLY (no engine/IO logic). Builds on shortshift-contract; the launcher reads it through `sstore vault`, never links it."
+
+[dependencies]
+# the generic half of the contract (shortshift crates/shortshift-contract): the execution
+# config and the adapter protocol. opensstore depends on shortshift, never the reverse.
+shortshift-contract = { git = "ssh://git@github.com/dsandall/shortshift_launcher.git", rev = "ba4d680f9a665c864d18cb1bd2d78e5e2f2a92de" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+sha2 = "0.10"

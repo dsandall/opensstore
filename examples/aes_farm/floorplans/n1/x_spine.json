@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "_expect": "fail",
+  "_note": "FLOORPLAN-VARIATION STUDY (docs/62): a reasonably-sized rectangle (clb X12-17, full height) that lands on the central BRAM/clock SPINE -- grid_x 34-49 holds almost no CLB corner tiles (see probe_columns). The 'reasonably-sized region lacking necessary logic components' flavor: plenty of coordinate area but no SLICEs -> gen placement fails.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": { "x0": 34, "x1": 49, "y1": 155 },
+      "vivado_clb": { "x0": 12, "x1": 17, "y0": 0, "y1": 40 },
+      "vivado_int": { "x0": 12, "x1": 17, "y0": 0, "y1": 40 },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 3,
+        "nextpnr_grid": { "x0": 34, "x1": 49, "y0": 120, "y1": 150 },
+        "vivado_clb": { "x0": 12, "x1": 17, "y0": 30, "y1": 40 }
+      }
+    }
+  }
+}

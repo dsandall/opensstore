@@ -1,0 +1,15 @@
+# shortshift project config — generated from split_flow.n2.json for vault breadth
+# (2026-07-21).
+[toolchain]
+name = "opensstore"
+
+[design]
+top = "gen_pipeline_top"
+sources = [
+  "gen_pipeline_top.sv",
+  "pipeline_head.v",
+  "pipeline_relay.v",
+  "pipeline_tail.v",
+]
+xdc = "basys3.xdc"
+plan = "split_flow.n2.json"

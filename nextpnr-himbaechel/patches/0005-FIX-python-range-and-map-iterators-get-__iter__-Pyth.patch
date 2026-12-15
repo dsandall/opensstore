@@ -1,0 +1,64 @@
+From 132d62e3a7fcd97d4f07248781410e785999f982 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 17:15:17 -0800
+Subject: [PATCH 5/9] FIX: python: range and map iterators get __iter__ (Python
+ 3.12+)
+
+The wrapped iterators defined __next__ only, so Python 3.12+ refuses them
+where it asks the iterator for itself (a comprehension over ctx.getBels():
+"'BelIterator' object is not iterable"). __iter__ returns the iterator.
+The legacy fork's 628d5c7a, on pybind11.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ common/kernel/pycontainers.h | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/common/kernel/pycontainers.h b/common/kernel/pycontainers.h
+index 175d2608..b9995847 100644
+--- a/common/kernel/pycontainers.h
++++ b/common/kernel/pycontainers.h
+@@ -67,7 +67,12 @@ struct iterator_wrapper
+ 
+     static void wrap(py::module &m, const char *python_name)
+     {
+-        py::class_<wrapped_iter_t>(m, python_name).def("__next__", next, P);
++        // the iterator protocol needs __iter__ (returning self) as well as __next__: Python
++        // 3.12+ rejects an iterator without it in comprehensions ("'BelIterator' object is
++        // not iterable")
++        py::class_<wrapped_iter_t>(m, python_name)
++                .def("__next__", next, P)
++                .def("__iter__", [](py::object self) { return self; });
+     }
+ };
+ 
+@@ -269,7 +274,7 @@ template <typename T1, typename T2> struct pair_wrapper
+ 
+         static void wrap(py::module &m, const char *python_name)
+         {
+-            py::class_<iter_pair<T &, int>>(m, python_name).def("__next__", next);
++            py::class_<iter_pair<T &, int>>(m, python_name).def("__next__", next).def("__iter__", [](py::object self) { return self; });
+         }
+     };
+ 
+@@ -335,7 +340,7 @@ template <typename T1, typename T2, typename value_conv> struct map_pair_wrapper
+ 
+         static void wrap(py::module &m, const char *python_name)
+         {
+-            py::class_<iter_pair<wrapped_pair &, int>>(m, python_name).def("__next__", next);
++            py::class_<iter_pair<wrapped_pair &, int>>(m, python_name).def("__next__", next).def("__iter__", [](py::object self) { return self; });
+         }
+     };
+ 
+@@ -463,7 +468,7 @@ template <typename T1, typename T2> struct map_pair_wrapper_uptr
+ 
+         static void wrap(py::module &m, const char *python_name)
+         {
+-            py::class_<iter_pair<wrapped_pair &, int>>(m, python_name).def("__next__", next);
++            py::class_<iter_pair<wrapped_pair &, int>>(m, python_name).def("__next__", next).def("__iter__", [](py::object self) { return self; });
+         }
+     };
+ 
+-- 
+2.56.1
+

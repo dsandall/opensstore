@@ -1,0 +1,204 @@
+# opensstore toolchain, himbaechel engine: patched yosys v0.69 + openXC7/nextpnr himbaechel
+# (xilinx uarch) + sstore + the split flow, on shortshift-base. The legacy image (Dockerfile,
+# the opensstore fork of nextpnr-xilinx 0.8.2) stays the default until this one is validated.
+#
+#   PINNED:
+#     yosys             as Dockerfile (v0.69 + yosys-patches/)
+#     nextpnr           nextpnr-himbaechel/recipe: shortshift's openxc7 recipe, byte for byte
+#                       (the XC7K480T lane's integration.lock 45eef089 + hb-patches), then
+#                       nextpnr-himbaechel/patches (opensstore's, git am); both sha256-checked
+#     prjxray-db        openXC7/prjxray-db 6ce4c9ce (the db the himbaechel chipdbs are
+#                       generated from; fasm2frames/xc7frames2bit use it too); the image keeps
+#                       artix7 + kintex7, the families shortshift supports (the build stage
+#                       uses the whole tree)
+#     prjxray tools, python-fasm, make, iverilog, openFPGALoader from shortshift-base
+#
+# Key paths:
+#   nextpnr-himbaechel, bbasm   /usr/local/bin
+#   Chipdb:      none; shortshift mounts its himbaechel chipdb packages (one per die) at /opt/chipdb
+#   prjxray-db:  /usr/share/himbaechel/prjxray-db/<family>
+#   pins:        /usr/share/himbaechel/PINS
+#
+# Build (from this repo's root):
+#   docker build -f Dockerfile.himbaechel --build-arg BASE=shortshift-base:3 \
+#     --build-arg SHORTSHIFT_CRATES=shortshift-crates \
+#     --build-arg OPENSSTORE_REV=$(git rev-parse HEAD) -t opensstore-himbaechel:dev .
+# Memory: the nextpnr build and its unit tests take ~10 GB at JOBS=6 (legacy builder: --memory).
+
+ARG BASE=ghcr.io/dsandall/shortshift-base:3
+# An image holding shortshift's crates at /crates (svelab, shortshift-contract), which the
+# engine depends on. `shortshift install opensstore --build-image` builds it from the home
+# and passes its tag; by hand: docker build -t shortshift-crates <shortshift>/crates.
+ARG SHORTSHIFT_CRATES
+
+FROM debian:trixie-slim AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake ninja-build pkg-config clang lld \
+    git curl wget ca-certificates \
+    gcc g++ \
+    tcl-dev libtommath-dev libreadline-dev libffi-dev zlib1g-dev libfl-dev \
+    libboost-system-dev libboost-filesystem-dev libboost-dev \
+    libtbb-dev \
+    python3 python3-dev python3-pip python3-venv python3-numpy \
+    python3-yaml \
+    && rm -rf /var/lib/apt/lists/*
+
+# ============================================================
+# Build stage: Yosys 0.69 (pinned)
+# ============================================================
+FROM base AS build-yosys
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bison flex gawk libreadline-dev libffi-dev zlib1g-dev libfl-dev \
+    tcl-dev libtommath-dev python3-dev tcllib \
+    && rm -rf /var/lib/apt/lists/*
+
+# Local source patches applied on top of the pinned yosys tag (yosys-patches/).
+COPY yosys-patches/ /opt/yosys-patches/
+
+# yosys 0.69 tag (v0.69 = commit 9f75ca1f9) + yosys-patches/. yosys bundles the sv-elab
+# (read_slang) frontend as a submodule (since v0.67) — at v0.69 frontends/slang/lib @
+# b4fd362f, libs/slang @ e222e7dc, the exact pins the store keys on (spec.rs
+# SVELAB_COMMIT/SLANG_SUBMODULE; re-check them on every bump). Slang builds by default
+# (YOSYS_WITHOUT_SLANG=OFF). Since v0.69 synth_xilinx maps with ABC9 only (classic ABC,
+# -retime and the -abc9 opt-in are gone; -abc9 is accepted as a no-op).
+RUN git clone --recursive --depth 1 --branch v0.69 https://github.com/YosysHQ/yosys.git /opt/yosys-src && \
+    cd /opt/yosys-src && \
+    git remote remove origin && \
+    git submodule foreach --recursive 'git remote remove origin || true' && \
+    for p in /opt/yosys-patches/*.patch; do echo "applying $p"; git apply "$p"; done && \
+    cmake -B build . -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local && \
+    # gcc has thrown non-deterministic ICEs under parallel load here; the build
+    # resumes incrementally, so retry a few times before failing the build.
+    { for i in 1 2 3 4 5; do cmake --build build --parallel $(nproc) && break; done; \
+      cmake --build build --parallel $(nproc); } && \
+    cmake --install build --strip && \
+    rm -rf /opt/yosys-src /opt/yosys-patches
+
+# ============================================================
+# Build stage: prjxray-db 6ce4c9ce (openXC7)
+# ============================================================
+FROM base AS build-prjxray-db
+ARG PRJXRAY_DB_COMMIT=6ce4c9ce5126517ca7c688994629e4d2496575c7
+RUN git init -q /opt/prjxray-db && cd /opt/prjxray-db && \
+    git remote add origin https://github.com/openXC7/prjxray-db && \
+    git fetch -q --depth 1 origin ${PRJXRAY_DB_COMMIT} && git checkout -q FETCH_HEAD && \
+    test "$(git rev-parse HEAD)" = "${PRJXRAY_DB_COMMIT}" && rm -rf .git
+
+# The runtime copy: artix7 + kintex7 only (spartan7/virtex7/zynq7 were ~480 MB nothing read).
+FROM build-prjxray-db AS prjxray-db-runtime
+RUN cd /opt/prjxray-db && rm -rf .github spartan7 virtex7 zynq7 && \
+    test -d artix7/xc7a50t && test -d kintex7/xc7k480t
+
+# ============================================================
+# Build stage: nextpnr-himbaechel (the openxc7 recipe + opensstore's patches)
+# ============================================================
+FROM base AS build-nextpnr
+COPY --from=build-prjxray-db /opt/prjxray-db /opt/prjxray-db
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libboost-graph-dev libboost-thread-dev libboost-program-options-dev \
+    libboost-iostreams-dev libboost-python-dev python3-ply libeigen3-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY nextpnr-himbaechel/ /hb/
+RUN cd /hb/recipe && sha256sum --strict -c SHA256SUMS && \
+    cd /hb/patches && sha256sum --strict -c SHA256SUMS
+RUN bash /hb/recipe/integrate.sh /opt/nextpnr-src && \
+    cd /opt/nextpnr-src && git submodule update -q --init --recursive
+RUN cd /opt/nextpnr-src && python3 /hb/recipe/hb-patches/mkpatch_hb_k480t.py . && \
+    for m in K480T_VREF_MV K480T_LVDS_HR K480T_HR_IBUF_LOW_PWR; do \
+      grep -q "$m" himbaechel/uarch/xilinx/fasm.cc || { echo "hb-patches: $m missing" >&2; exit 1; }; \
+    done && \
+    git -c user.name=opensstore -c user.email=opensstore@localhost commit -qam "hb-patches" && \
+    git -c user.name=opensstore -c user.email=opensstore@localhost am -q /hb/patches/*.patch
+# opensstore's patches must leave the chipdb generator alone: the openxc7 image's himbaechel
+# chipdb packages serve this image only while the generator key is the same.
+ARG CHIPDB_FAMILY=hb-480f879393da-db6ce4c9
+RUN key=$(bash /hb/recipe/chipdb-key.sh /opt/nextpnr-src) && \
+    { test "hb-${key}-db6ce4c9" = "${CHIPDB_FAMILY}" || \
+      { echo "chipdb generator key is hb-${key}-db6ce4c9, CHIPDB_FAMILY says ${CHIPDB_FAMILY}" >&2; exit 1; }; }
+ARG JOBS=8
+RUN cd /opt/nextpnr-src && \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DARCH=himbaechel -DHIMBAECHEL_UARCH=xilinx \
+          -DUSE_OPENMP=ON -DBUILD_GUI=OFF -DBUILD_PYTHON=ON -DBUILD_TESTS=ON \
+          -DHIMBAECHEL_PRJXRAY_DB=/opt/prjxray-db -DHIMBAECHEL_XILINX_DEVICES=xc7a50t && \
+    cmake --build build --parallel ${JOBS} && \
+    GTEST_FILTER="-XilinxPartResourcesTest.pad_available_is_the_user_io:XilinxPackTestK325t.*:XilinxPartResourcesTest.report_counts_a_placed_cell_on_its_bel" \
+      bash /hb/recipe/run-tests.sh build /tmp/ctest.txt ${JOBS} && \
+    mkdir -p /out/bin /out/share && \
+    install -m755 build/nextpnr-himbaechel "$(find build -name bbasm -type f -perm -u+x | head -1)" /out/bin/ && \
+    echo "${CHIPDB_FAMILY}" > /out/share/CHIPDB_FAMILY && \
+    { echo "nextpnr openXC7/nextpnr k480t-int (integration.lock sha256 $(sha256sum /hb/recipe/integration.lock | cut -c1-16))"; \
+      echo "hb-patches mkpatch_hb_k480t.py sha256 $(sha256sum /hb/recipe/hb-patches/mkpatch_hb_k480t.py | cut -c1-16)"; \
+      echo "opensstore patches sha256 $(sha256sum /hb/patches/SHA256SUMS | cut -c1-16) ($(ls /hb/patches/*.patch | wc -l))"; \
+      echo "prjxray-db openXC7 6ce4c9ce5126517ca7c688994629e4d2496575c7"; \
+      echo "chipdb family ${CHIPDB_FAMILY}"; \
+      echo "unit tests (xc7a50t): $(grep -o '[0-9]*% tests passed.*' /tmp/ctest.txt)"; } > /out/share/PINS && \
+    cat /out/share/PINS && rm -rf /opt/nextpnr-src
+
+# ============================================================
+# shortshift's crates (ARG SHORTSHIFT_CRATES, above)
+# ============================================================
+FROM ${SHORTSHIFT_CRATES} AS shortshift
+
+# ============================================================
+# Build stage: sstore (the store engine), release profile
+# ============================================================
+FROM rust:1.98-slim-trixie AS build-sstore
+WORKDIR /src
+# Cargo.lock is optional (the glob matches nothing when it is absent)
+COPY Cargo.toml Cargo.loc[k] ./
+COPY split_flow/store split_flow/store
+COPY split_flow/opensstore-contract split_flow/opensstore-contract
+COPY --from=shortshift /crates /shortshift/crates
+# static (musl): the same binary also runs on any Linux host, where `shortshift` uses it
+# for the host-side steps (vault collect, the Vivado STA oracle). shortshift's crates
+# replace the git pin (path deps; cargo relocks only those).
+RUN set -e; \
+    apt-get update && apt-get install -y --no-install-recommends musl-tools; \
+    rm -rf /var/lib/apt/lists/*; \
+    t="$(uname -m)-unknown-linux-musl"; rustup target add "$t"; \
+    sed -i -E 's#^(svelab|shortshift-contract) = \{ git = [^}]*\}#\1 = { path = "/shortshift/crates/\1" }#' \
+        split_flow/store/Cargo.toml split_flow/opensstore-contract/Cargo.toml; \
+    grep -q 'path = "/shortshift/crates/svelab"' split_flow/store/Cargo.toml; \
+    cargo build --release -p sstore --target "$t"; \
+    install -D "target/$t/release/sstore" /out/sstore
+
+# ============================================================
+# Final runtime image
+# ============================================================
+FROM ${BASE} AS runtime
+
+# shortshift-base supplies prjxray tools, python-fasm, prjxray-db, runtime
+# libraries, make, iverilog and openFPGALoader. This image adds the patched yosys, the
+# fork nextpnr and the split flow.
+COPY --from=build-yosys /usr/local/bin/yosys* /usr/local/bin/
+COPY --from=build-yosys /usr/local/share/yosys/ /usr/local/share/yosys/
+COPY --from=build-nextpnr /out/bin/ /usr/local/bin/
+COPY --from=build-nextpnr /out/share/ /usr/share/himbaechel/
+COPY --from=prjxray-db-runtime /opt/prjxray-db /usr/share/himbaechel/prjxray-db
+RUN yosys -V && nextpnr-himbaechel --version && cat /usr/share/himbaechel/PINS
+
+# ── The whole flow runs in here (shortshift's image install) ──
+# Layout = the workspace sstore expects: /repo/modules/opensstore holds the make layer
+# and helpers; the launcher mounts the project's parent at /repo/examples.
+COPY --from=build-sstore /out/sstore /usr/local/bin/sstore
+COPY split_flow /repo/modules/opensstore/split_flow
+RUN rm -rf /repo/modules/opensstore/split_flow/store \
+           /repo/modules/opensstore/split_flow/opensstore-contract \
+           /repo/modules/opensstore/split_flow/tests && \
+    mkdir -p /repo/examples && chmod 1777 /repo/examples
+# Content identity of what the image runs, read once by `shortshift install`.
+ARG OPENSSTORE_REV=unknown
+COPY release/image_identity.py /opt/opensstore/image_identity.py
+ENV OPENSSTORE_ENGINE=himbaechel
+RUN python3 /opt/opensstore/image_identity.py
+
+# ── Environment ───────────────────────────────────────────────
+ENV OPENSSTORE_IMAGE=1
+ENV PRJXRAY_DB_DIR=/usr/share/himbaechel/prjxray-db
+
+WORKDIR /work
+ENTRYPOINT ["/bin/bash", "-c"]
+CMD ["make"]

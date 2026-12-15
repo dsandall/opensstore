@@ -1,0 +1,192 @@
+{
+  "bind_action_key": "6a61c03bdeab76387f29b230f7763a54eecea8dedf214c00f2f3d0f7f3f1d47b",
+  "bind_mode": "routing-reuse",
+  "cells_locked": null,
+  "engine": "sstore",
+  "failure": {
+    "kind": "native_import_error",
+    "rc": 255,
+    "stage": "native_import"
+  },
+  "floorplan": {
+    "content_key": "0d1893849a7a2a7a4e8debcaa7c32127f878fcb21a7baee9073f3dfe12526038",
+    "path": "/home/user/.shortshift/examples/axil_x2/baseline.json"
+  },
+  "fmax_mhz": null,
+  "frozen_import": true,
+  "gen_selection": {
+    "constraints": {
+      "requested_period": "10.0",
+      "seed": null
+    },
+    "floorplan": {
+      "content_key": "0d1893849a7a2a7a4e8debcaa7c32127f878fcb21a7baee9073f3dfe12526038",
+      "path": "/home/user/.shortshift/examples/axil_x2/baseline.json"
+    },
+    "miss_build": {
+      "jobs": 2,
+      "rc": 0,
+      "runner": "pipeline_gen",
+      "targets": [
+        "master",
+        "slave"
+      ],
+      "wall_ms": 5481
+    },
+    "partitions": {
+      "master": {
+        "candidates": 0,
+        "fit": 0,
+        "hasher": "sv-elab",
+        "impl_id": "21c6cd5c9fb31ea3301c6aa98a01cbed43fda496b77fced1c652d4d37dccbcae",
+        "outcome": "built",
+        "reason": "miss: built via gen pipeline, published",
+        "spec_address": "d42d4fa824b559d778b4bc228d5d80d68ef250d55a66d638a06a5caed0ea91ae"
+      },
+      "slave": {
+        "candidates": 0,
+        "fit": 0,
+        "hasher": "sv-elab",
+        "impl_id": "fc95a7a190f737505e8dd0bb22b5fbc2e2cf12fda34798d68b7f2365b5277bdf",
+        "outcome": "built",
+        "reason": "miss: built via gen pipeline, published",
+        "spec_address": "d02c5db8f0c345f97d78c6b739864256652add044159d05d859fc5b482fab4b9"
+      }
+    },
+    "schema": 1,
+    "sstore_version": "0.2.0+g79a85b9",
+    "store_root": "/home/user/.shortshift/examples/axil_x2/.sstore"
+  },
+  "glue_cached": true,
+  "lock_mode": null,
+  "native_import": true,
+  "obit": {
+    "master": {
+      "content_address": "d42d4fa824b559d778b4bc228d5d80d68ef250d55a66d638a06a5caed0ea91ae",
+      "members": {
+        "boundary_manifest.json": "830255bc88e0be805914f2a8954a756b344dc728e8bf4e62b39044b84e9b95e1",
+        "gen_state.json": "553bc0b26b61b5b081e1274ea99982c5d21a42e5ded75e44a44c252985610d26",
+        "master_wrapper_routed.json": "8e66895a052566d2ef55cc14da881b8f4d65b724f2d84d70c4a4256d0accd694",
+        "preflight.json": "a77344d98b65b1630940dc34c1f4700bbb9bf115bf0cb7a977cc476a73f6270d"
+      },
+      "preflight": {
+        "boundary": {
+          "allocatable_corner_tiles": 78,
+          "available_corner_tiles": 200,
+          "need": 78,
+          "utilization": 0.39
+        },
+        "effective_slice_sites": 1220,
+        "hard": {},
+        "logic": {
+          "CARRY4": {
+            "compatible_bels": 1220,
+            "need": 10,
+            "utilization": 0.0082
+          },
+          "SLICE_FFX": {
+            "compatible_bels": 9760,
+            "need": 125,
+            "utilization": 0.0128
+          },
+          "SLICE_LUTX": {
+            "compatible_bels": 9760,
+            "need": 164,
+            "utilization": 0.0168
+          }
+        },
+        "partition_id": "master",
+        "status": "ok",
+        "version": 1
+      },
+      "spec_address": "d42d4fa824b559d778b4bc228d5d80d68ef250d55a66d638a06a5caed0ea91ae"
+    },
+    "slave": {
+      "content_address": "d02c5db8f0c345f97d78c6b739864256652add044159d05d859fc5b482fab4b9",
+      "members": {
+        "boundary_manifest.json": "a11315d4ea49058242ceabbd76a8e5fc203fad5dc976c831de03b5c1f4c13a3c",
+        "gen_state.json": "6be16637ce0b63f23d82c6e595413628a76f11381fa1170b967d5226141b8933",
+        "preflight.json": "fd13ebc22f089bb85997e283c244ce1190668af5218c3047a38ee841a39f30df",
+        "slave_wrapper_routed.json": "9dac0db1b240573f9c4f6553448a4373c655caf6594512df5300c22210ace588"
+      },
+      "preflight": {
+        "boundary": {
+          "allocatable_corner_tiles": 74,
+          "available_corner_tiles": 100,
+          "need": 74,
+          "utilization": 0.74
+        },
+        "effective_slice_sites": 832,
+        "hard": {},
+        "logic": {
+          "SLICE_FFX": {
+            "compatible_bels": 6656,
+            "need": 147,
+            "utilization": 0.0221
+          },
+          "SLICE_LUTX": {
+            "compatible_bels": 6656,
+            "need": 53,
+            "utilization": 0.008
+          }
+        },
+        "partition_id": "slave",
+        "status": "ok",
+        "version": 1
+      },
+      "spec_address": "d02c5db8f0c345f97d78c6b739864256652add044159d05d859fc5b482fab4b9"
+    }
+  },
+  "partitions": [
+    "master",
+    "slave"
+  ],
+  "replay_conflict": "auto",
+  "reuse_routing": true,
+  "routing_replay": {
+    "applicable": true,
+    "load": {
+      "bound_nets": 390,
+      "bound_wires": 6280,
+      "requested_nets": 390,
+      "requested_wires": 6372,
+      "root_dropped_nets": 0,
+      "severed_wires": 92,
+      "status": "complete"
+    },
+    "route": {
+      "iterations": null,
+      "kept_arcs": null,
+      "replay_arcs": null,
+      "replay_nets": null,
+      "rerouted_arcs": null,
+      "router1_tail": null,
+      "seeded_arcs": null,
+      "status": "not_reached",
+      "unbound_arcs": null,
+      "yielded_nets": null
+    }
+  },
+  "status": "failed",
+  "steps": {
+    "combine": 0.16,
+    "dump": 0.0,
+    "gen_sources": "ok",
+    "import_prep": 0.16,
+    "nextpnr": 4.25
+  },
+  "toolchain": {
+    "chipdb": "/home/user/.shortshift/toolchains/opensstore/build/chipdb/xc7a50tcpg236.bin",
+    "chipdb_sha256": "3e5a906c60b7f256423084013e930e3870e970289c124823898cf5b426ce6547",
+    "nextpnr": {
+      "bin": "/home/user/.shortshift/toolchains/opensstore/nextpnr-xilinx/build/nextpnr-xilinx",
+      "mode": "host",
+      "sha256": "8dfc9b63c399c29f914e39515220a6f226c83f936f3ca6f26b3e1dce92d8fc2f"
+    },
+    "opensstore_image": "opensstore:debian-trixie",
+    "opensstore_image_id": "sha256:67a4e040924dd31f3ace7f71072513575c2cb84e246ab1256112dfa156a8f9fc",
+    "release_manifest_sha256": null
+  },
+  "top": "axil_x2_top",
+  "total_s": 9.96
+}

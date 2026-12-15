@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "gen_regions": {
+    "super": {
+      "nextpnr_grid": {
+        "x0": 51,
+        "x1": 106,
+        "y0": 110,
+        "y1": 156
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 51,
+          "x1": 54,
+          "y0": 110,
+          "y1": 120
+        },
+        "edge": "left"
+      }
+    },
+    "genC": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 17,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 16,
+          "x1": 17,
+          "y0": 143,
+          "y1": 147
+        },
+        "edge": "right"
+      }
+    }
+  }
+}

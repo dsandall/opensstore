@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "STUDY (docs/62): asymmetric side-by-side. Divider moved right -> genA shrinks to X22-37 (16 cols), genB grows to X2-21 (20 cols). Both still hold one AES; tests sensitivity to an unequal split vs the symmetric baseline.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 90,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 22,
+        "x1": 37,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "left",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 90,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 22,
+          "x1": 37,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 55,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 21,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 21,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 55,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 21,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    }
+  }
+}

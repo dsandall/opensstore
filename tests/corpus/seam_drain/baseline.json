@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "comment": "Generous control floorplan (wide_relay v2 geometry, zones resized for W<=256). probe_columns map (y98..155 band, breaks at y104/y130): genA zone spans the 8 CLB cols in x10..33 x rows 100..136 minus the 104/130 breaks = 8*35 = 280 >= 256 launch FFs; genB zone spans the 15 CLB cols in x62..104 x rows 100..120 minus the 104 break = 15*20 = 300 >= 256+32 boundary FFs. Gap x34..61 = 28 grid units — the wide-gap control the tight variants are measured against.",
+  "_expect": "pass",
+  "gen_regions": {
+    "genA": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 33,
+        "y0": 100,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 33,
+          "y0": 100,
+          "y1": 136
+        },
+        "edge": "right"
+      }
+    },
+    "genB": {
+      "nextpnr_grid": {
+        "x0": 62,
+        "x1": 104,
+        "y0": 100,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 62,
+          "x1": 104,
+          "y0": 100,
+          "y1": 120
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

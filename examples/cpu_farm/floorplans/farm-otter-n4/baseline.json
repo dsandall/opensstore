@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "_config": "farm-otter-n4",
+  "_expect": "pass",
+  "_note": "cpu_farm otter N=4 (docs/119) \u2014 N=4 reuses four_otter's slots so gens HIT the library",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y0": 85,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 80,
+          "y1": 82
+        },
+        "edge": "right"
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y0": 9,
+        "y1": 81
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 52,
+          "y0": 1,
+          "y1": 3
+        },
+        "edge": "right"
+      }
+    },
+    "core2": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y0": 85,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 104,
+          "y0": 80,
+          "y1": 82
+        },
+        "edge": "left"
+      }
+    },
+    "core3": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y0": 9,
+        "y1": 81
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 56,
+          "x1": 91,
+          "y0": 1,
+          "y1": 3
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

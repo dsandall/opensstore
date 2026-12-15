@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "_note": "FLOORPLAN-VARIATION STUDY (docs/62): aes_gen relocated to the LEFT half (clb X2-17), the geometry aes_farm's genB already proves holds an AES-128 core. Position-invariance check vs the baseline right-half (X18-37). Expect HIL PASS.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 49,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 17,
+        "y0": 0,
+        "y1": 40
+      },
+      "vivado_int": {
+        "x0": 2,
+        "x1": 17,
+        "y0": 0,
+        "y1": 40
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": {
+          "x0": 10,
+          "x1": 49,
+          "y0": 120,
+          "y1": 150
+        },
+        "vivado_clb": {
+          "x0": 2,
+          "x1": 17,
+          "y0": 30,
+          "y1": 40
+        }
+      }
+    }
+  },
+  "_expect": "pass"
+}

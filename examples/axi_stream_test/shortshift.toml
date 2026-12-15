@@ -1,0 +1,14 @@
+# shortshift project config — the single-gen split baseline (regression: stays green on HW).
+[toolchain]
+name = "opensstore"
+
+# [design] (values mirror split_flow.json, the split flow's own truth).
+[design]
+top = "axi_stream_test"
+sources = [
+  "axi_stream_test.v",
+  "axi_stream_gen.v",
+  "axi_stream_check.v",
+]
+xdc = "basys3.xdc"
+plan = "split_flow.json"

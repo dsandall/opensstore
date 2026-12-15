@@ -1,0 +1,62 @@
+From eba7edfba5d55841a2ac7fc44db936f7b91d9973 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 17:29:25 -0800
+Subject: [PATCH 7/9] FEAT: xilinx: -o preplaced-drop-illegal places illegal
+ pins freely
+
+A partition re-packed inside a larger design can make a pinned tile
+illegal (gen_pipeline: a capture flip-flop the gen fed from a LUT in its
+own slice takes a glue signal in the bind, and its slice no longer
+holds). With the option the placer's dropBadConstraints mode drops those
+pins and places the cells freely, -o preplaced-why records them, and the
+post-placement BEL check skips constraints the placer dropped. Without
+it, nothing changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/xilinx.cc | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index 0a786728..b5950605 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -156,6 +156,8 @@ po::options_description XilinxImpl::getUArchOptions()
+                            "x0,y0,x1,y1 (tile grid, inclusive): a reconfigurable window. The cells named by -o pr-cells "
+                            "are placed inside it and nothing else is; a pip inside it may only be used by a net with a "
+                            "pin inside, so the static design never routes through it (pr_window.cc)");
++    specific.add_options()("preplaced-drop-illegal", po::value<std::string>(),
++                           "1: a -o preplaced cell whose tile is illegal here is placed freely (see -o preplaced-why)");
+     specific.add_options()("pr-cells", po::value<std::string>(), "name prefix of the cells inside the -o pr-window, or * for every logic, block RAM and DSP cell");
+     specific.add_options()("pr-reserve", po::value<std::string>(),
+                            "one bel name per line: the wire on each bel's pin is withheld from every net "
+@@ -965,6 +967,10 @@ void XilinxImpl::check_user_bels() const
+             log_error("cell '%s' has BEL '%s', but packing replaced the cell and does not keep its BEL\n",
+                       entry.first.c_str(ctx), entry.second.first.c_str());
+         const CellInfo *ci = found->second.get();
++        // the placer dropped this constraint (placer/dropBadConstraints) and wrote why
++        const bool constraint_was_dropped = ci->attrs.count(id_BEL) == 0;
++        if (constraint_was_dropped)
++            continue;
+         const bool cell_is_placed = ci->bel != BelId();
+         const std::string placed_at = cell_is_placed ? ctx->getBelName(ci->bel).str(ctx) : std::string();
+         const bool cell_is_where_its_bel_says = placed_at == entry.second.second;
+@@ -1077,6 +1083,15 @@ void XilinxImpl::apply_preplaced(bool verbose)
+                              args.options.at("preplaced-share").as<std::string>() != "off";
+     if (share_tiles)
+         ctx->settings[ctx->id("placer/dropBadConstraints")] = Property(1);
++    // -o preplaced-drop-illegal=1: a pinned cell whose tile is illegal with this design's
++    // connectivity (a partition re-packed inside a larger design: a flip-flop the partition fed
++    // from a LUT in its own slice now takes a signal from outside) is placed freely instead of
++    // stopping the run; -o preplaced-why says which, and its tile stays closed to it
++    const bool drop_illegal = args.options.count("preplaced-drop-illegal") &&
++                              args.options.at("preplaced-drop-illegal").as<std::string>() != "0" &&
++                              args.options.at("preplaced-drop-illegal").as<std::string>() != "off";
++    if (drop_illegal)
++        ctx->settings[ctx->id("placer/dropBadConstraints")] = Property(1);
+     dict<std::string, BelId> by_site_name;
+     std::string line;
+     while (std::getline(in, line)) {
+-- 
+2.56.1
+

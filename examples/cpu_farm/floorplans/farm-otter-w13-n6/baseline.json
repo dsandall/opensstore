@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "_config": "farm-otter-w13-n6",
+  "_expect": "pass",
+  "_note": "cpu_farm otter-w13 N=6 \u2014 former six_otter_split 96%-BRAM floorplan",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "rects": [
+          {
+            "x0": 0,
+            "x1": 37,
+            "y0": 5,
+            "y1": 61
+          }
+        ]
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "bottom",
+        "width_cols": 8,
+        "nextpnr_grid": {
+          "x0": 0,
+          "x1": 37,
+          "y0": 54,
+          "y1": 61
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 0,
+        "x1": 39,
+        "y0": 98,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "width_cols": 8,
+        "nextpnr_grid": {
+          "x0": 0,
+          "x1": 39,
+          "y0": 98,
+          "y1": 105
+        }
+      }
+    },
+    "core2": {
+      "nextpnr_grid": {
+        "rects": [
+          {
+            "x0": 0,
+            "x1": 43,
+            "y0": 63,
+            "y1": 97
+          },
+          {
+            "x0": 44,
+            "x1": 60,
+            "y0": 18,
+            "y1": 89
+          },
+          {
+            "x0": 61,
+            "x1": 76,
+            "y0": 60,
+            "y1": 88
+          }
+        ]
+      },
+      "boundary_zone": {
+        "interfaces": {
+          "default": {
+            "rects": [
+              {
+                "x0": 71,
+                "x1": 76,
+                "y0": 60,
+                "y1": 88
+              },
+              {
+                "x0": 0,
+                "x1": 43,
+                "y0": 90,
+                "y1": 97
+              }
+            ]
+          }
+        },
+        "default": {
+          "rects": [
+            {
+              "x0": 71,
+              "x1": 76,
+              "y0": 60,
+              "y1": 88
+            },
+            {
+              "x0": 0,
+              "x1": 43,
+              "y0": 90,
+              "y1": 97
+            }
+          ]
+        }
+      }
+    },
+    "core3": {
+      "nextpnr_grid": {
+        "x0": 45,
+        "x1": 75,
+        "y0": 90,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "width_cols": 8,
+        "nextpnr_grid": {
+          "x0": 45,
+          "x1": 75,
+          "y0": 90,
+          "y1": 97
+        }
+      }
+    },
+    "core4": {
+      "nextpnr_grid": {
+        "rects": [
+          {
+            "x0": 63,
+            "x1": 104,
+            "y0": 5,
+            "y1": 58
+          },
+          {
+            "x0": 80,
+            "x1": 104,
+            "y0": 59,
+            "y1": 76
+          }
+        ]
+      },
+      "boundary_zone": {
+        "interfaces": {
+          "default": {
+            "rects": [
+              {
+                "x0": 63,
+                "x1": 104,
+                "y0": 51,
+                "y1": 58
+              },
+              {
+                "x0": 80,
+                "x1": 104,
+                "y0": 69,
+                "y1": 76
+              }
+            ]
+          }
+        },
+        "default": {
+          "rects": [
+            {
+              "x0": 63,
+              "x1": 104,
+              "y0": 51,
+              "y1": 58
+            },
+            {
+              "x0": 80,
+              "x1": 104,
+              "y0": 69,
+              "y1": 76
+            }
+          ]
+        }
+      }
+    },
+    "core5": {
+      "nextpnr_grid": {
+        "rects": [
+          {
+            "x0": 77,
+            "x1": 104,
+            "y0": 77,
+            "y1": 155
+          }
+        ]
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "top",
+        "width_cols": 8,
+        "nextpnr_grid": {
+          "x0": 77,
+          "x1": 104,
+          "y0": 77,
+          "y1": 84
+        }
+      }
+    }
+  }
+}

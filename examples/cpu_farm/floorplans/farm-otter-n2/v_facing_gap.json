@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "FACING BOUNDARY + GAP: core0=LEFT (grid x10..52), core1=RIGHT (grid x56..104), both made FULL-HEIGHT (vivado_clb y0..99 -> ~99-row grid regions) so each has room for 16 BRAM + a full-height boundary band, with an empty GAP at grid x53..55 for cross-core arbitration/routing. Per-interface boundary schema (docs/85): boundary_zone.default edge band locks each core's boundary FFs to its INNER edge facing the sibling (core0 edge=right toward core1, core1 edge=left toward core0). Interface mode keeps the full gen region (no carve, pre_place_gen.py:302), so the FFs pull to the facing edges without starving BRAM.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": {
+        "x0": 10,
+        "x1": 52,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 2,
+        "x1": 20,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "default": {
+          "edge": "right",
+          "width": 6
+        }
+      }
+    },
+    "core1": {
+      "nextpnr_grid": {
+        "x0": 56,
+        "x1": 104,
+        "y1": 155
+      },
+      "vivado_clb": {
+        "x0": 22,
+        "x1": 41,
+        "y0": 0,
+        "y1": 99
+      },
+      "boundary_zone": {
+        "default": {
+          "edge": "left",
+          "width": 6
+        }
+      }
+    }
+  }
+}

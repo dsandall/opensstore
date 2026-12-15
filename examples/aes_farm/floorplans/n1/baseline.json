@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "_expect": "pass",
+  "_note": "FLOORPLAN-VARIATION STUDY (docs/62): the as-shipped aes_gen region (right half, clb X18-37, full height). Reference point for the sweep.",
+  "gen_regions": {
+    "core0": {
+      "nextpnr_grid": { "x0": 50, "x1": 90, "y1": 155 },
+      "vivado_clb": { "x0": 18, "x1": 37, "y0": 0, "y1": 40 },
+      "vivado_int": { "x0": 18, "x1": 37, "y0": 0, "y1": 40 },
+      "boundary_zone": {
+        "strategy": "manual",
+        "edge": "right",
+        "width_cols": 6,
+        "nextpnr_grid": { "x0": 50, "x1": 90, "y0": 120, "y1": 150 },
+        "vivado_clb": { "x0": 18, "x1": 37, "y0": 30, "y1": 40 }
+      }
+    }
+  }
+}

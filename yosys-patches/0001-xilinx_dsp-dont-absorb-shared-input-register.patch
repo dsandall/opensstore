@@ -1,0 +1,42 @@
+From 2c8de5ff6276ce9508499941235d3c4a7c34ce73 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Wed, 17 Jun 2026 05:37:40 +0000
+Subject: [PATCH] xilinx_dsp: don't absorb a shared input register into the DSP
+
+The A/B input-register packing (in_dffe subpattern) matched any driving
+$dff/$dffe/$sdff/$sdffe without checking that its Q output feeds only this
+DSP input. When a register is shared between two DSP input ports -- e.g. a
+common sub-expression in a multiply-add cascade where tap k's A operand and
+tap k-1's B operand are the same value -- both DSPs absorb the same flop.
+The second absorption rewires its port to the (now-removed) flop's D and the
+operand is silently dropped, so the design computes the wrong result (one
+product missing) even though it builds and routes cleanly.
+
+Guard the match with nusers()==2 (driver + this DSP port), mirroring the
+existing pre-/post-adder and M/P register guards, so a shared input register
+stays external and feeds both ports through the fabric.
+---
+ techlibs/xilinx/xilinx_dsp.pmg | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/techlibs/xilinx/xilinx_dsp.pmg b/techlibs/xilinx/xilinx_dsp.pmg
+index ef01576..a15ce8d 100644
+--- a/techlibs/xilinx/xilinx_dsp.pmg
++++ b/techlibs/xilinx/xilinx_dsp.pmg
+@@ -414,6 +414,13 @@ match ff
+ 	// Check that the rest of argQ is present
+ 	filter GetSize(port(ff, \Q)) >= offset + GetSize(argQ)
+ 	filter port(ff, \Q).extract(offset, GetSize(argQ)) == argQ
++	// Only absorb a register that drives this DSP input exclusively. A
++	// register shared with another DSP port (e.g. a common sub-expression
++	// in a multiply-add cascade, where tap k's A operand and tap k-1's B
++	// operand are the same value) would otherwise be absorbed by both DSPs;
++	// the second absorption rewires its port to the now-removed flop's D and
++	// silently drops that operand. Mirror the pre-/post-adder nusers guards.
++	filter nusers(port(ff, \Q).extract(offset, GetSize(argQ))) == 2
+ 
+ 	filter clock == SigBit() || port(ff, \CLK)[0] == clock
+ endmatch
+-- 
+2.39.5
+

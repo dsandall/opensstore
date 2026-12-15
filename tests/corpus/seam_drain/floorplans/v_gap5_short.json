@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "comment": "The tightest legal seam: 5-unit gap (x75..79, the docs/142 minimum for reuse mode) and a 13-row y143..155 band. Corner capacity (probe_columns, 13 usable rows, no breaks in-band): genA = 5 CLB cols {65,67,70,71,74} * 13 = 65 (W <= 64); genB = 8 CLB cols {81,84,90,91,97,100,101,104} * 13 = 104 (W+32 <= 104). Sweeps only the low widths — expected to drain (or saturate) earliest; a reuse-FAIL here at a width the gap-6 variant routes is the seam-geometry signal.",
+  "_expect": "fail",
+  "gen_regions": {
+    "genA": {
+      "nextpnr_grid": {
+        "x0": 65,
+        "x1": 74,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 65,
+          "x1": 74,
+          "y0": 143,
+          "y1": 155
+        },
+        "edge": "right"
+      }
+    },
+    "genB": {
+      "nextpnr_grid": {
+        "x0": 80,
+        "x1": 104,
+        "y0": 143,
+        "y1": 155
+      },
+      "boundary_zone": {
+        "strategy": "manual",
+        "nextpnr_grid": {
+          "x0": 80,
+          "x1": 104,
+          "y0": 143,
+          "y1": 155
+        },
+        "edge": "left"
+      }
+    }
+  }
+}

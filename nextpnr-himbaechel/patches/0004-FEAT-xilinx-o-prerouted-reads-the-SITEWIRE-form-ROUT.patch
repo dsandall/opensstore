@@ -1,0 +1,88 @@
+From 9014a27394276e271e8cc41d7bef948dbe79edd6 Mon Sep 17 00:00:00 2001
+From: Dylan Sandall <dsandalledu@gmail.com>
+Date: Fri, 4 Dec 2026 16:56:45 -0800
+Subject: [PATCH 4/9] FEAT: xilinx: -o prerouted reads the SITEWIRE form
+ ROUTING is written in
+
+postRouteArchInfo() writes a route's site wires the nextpnr-xilinx way,
+"SITEWIRE/<site>/<pin>" by the device-wide site name, so a --write
+JSON's ROUTING did not read back as a -o prerouted line: a net whose
+source is a site pin (every logic net) failed getWireByName. The site
+name now resolves to its tile and in-tile site.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ himbaechel/uarch/xilinx/xilinx.cc | 36 ++++++++++++++++++++++++++++++-
+ himbaechel/uarch/xilinx/xilinx.h  |  2 ++
+ 2 files changed, 37 insertions(+), 1 deletion(-)
+
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index 0ec7dc4f..0a786728 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -1002,6 +1002,40 @@ NetInfo *XilinxImpl::replay_net(const std::string &name) const
+     return cell->second->getPort(ctx->id(name.substr(slash + 1)));
+ }
+ 
++// A replay file's wire: "<tile>/<wire>", or a site wire as postRouteArchInfo() writes it into
++// ROUTING, "SITEWIRE/<site>/<pin>" (the site by its device-wide name), which is
++// "<tile>/<site in the tile>.<pin>" in the chipdb.
++WireId XilinxImpl::replay_wire(const std::string &name)
++{
++    const std::string prefix = "SITEWIRE/";
++    const bool name_is_a_site_wire = name.compare(0, prefix.size(), prefix) == 0;
++    if (!name_is_a_site_wire)
++        return ctx->getWireByNameStr(name);
++    auto slash = name.find('/', prefix.size());
++    if (slash == std::string::npos)
++        return WireId();
++    if (replay_site_prefix.empty()) {
++        // "<global site>" -> "<tile>/<site in the tile>", from any bel of the site
++        for (BelId bel : ctx->getBels()) {
++            const SiteIndex si = get_bel_site(bel);
++            const bool bel_has_a_site = si.site >= 0 && si.site < int32_t(tile_extra_data(si.tile)->sites.ssize());
++            if (!bel_has_a_site)
++                continue;
++            const std::string site = get_site_name(si).str(ctx);
++            if (replay_site_prefix.count(site))
++                continue;
++            const std::string bel_name = ctx->nameOfBel(bel);
++            auto dot = bel_name.rfind('.');
++            if (dot != std::string::npos)
++                replay_site_prefix[site] = bel_name.substr(0, dot);
++        }
++    }
++    auto found = replay_site_prefix.find(name.substr(prefix.size(), slash - prefix.size()));
++    if (found == replay_site_prefix.end())
++        return WireId();
++    return ctx->getWireByNameStr(found->second + "." + name.substr(slash + 1));
++}
++
+ CellInfo *XilinxImpl::replay_cell(const std::string &name) const
+ {
+     const bool name_is_a_port_address = !name.empty() && name[0] == '@';
+@@ -1682,7 +1716,7 @@ void XilinxImpl::apply_prerouted()
+             const std::string &wire = strs[i], &pip = strs[i + 1];
+             const bool entry_is_a_source_wire = pip.empty();
+             if (entry_is_a_source_wire) {
+-                WireId w = ctx->getWireByNameStr(wire);
++                WireId w = replay_wire(wire);
+                 const bool wire_name_did_not_resolve = (w == WireId());
+                 if (wire_name_did_not_resolve) {
+                     reference_route_collided = true;
+diff --git a/himbaechel/uarch/xilinx/xilinx.h b/himbaechel/uarch/xilinx/xilinx.h
+index 3921058c..a9b8e4c5 100644
+--- a/himbaechel/uarch/xilinx/xilinx.h
++++ b/himbaechel/uarch/xilinx/xilinx.h
+@@ -294,6 +294,8 @@ struct XilinxImpl : HimbaechelAPI
+     bool region_is_inside_the_window(const Region *r) const;
+     NetInfo *replay_net(const std::string &name) const;
+     CellInfo *replay_cell(const std::string &name) const;
++    WireId replay_wire(const std::string &name);
++    dict<std::string, std::string> replay_site_prefix; // global site name -> "<tile>/<site in the tile>"
+     bool is_bram_tile(BelId bel) const;
+ 
+     SiteIndex get_bel_site(BelId bel) const;
+-- 
+2.56.1
+
